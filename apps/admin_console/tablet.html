@@ -489,86 +489,86 @@
 
     <!-- ABA 2: WI-FI ADB -->
     <section id="tab-wifi" class="panel">
+      <!-- CARD RECONEXÃO 1 TOQUE (APARECE AUTOMATICAMENTE APÓS CONECTAR 1 VEZ) -->
+      <div id="saved-device-card" class="card" style="display:none; border-color: var(--ok); background: rgba(34, 197, 94, 0.08);">
+        <h2>⚡ Meu Aparelho Salvo</h2>
+        <p class="hint" id="saved-device-label" style="color: #bbf7d0;"></p>
+        <div class="row">
+          <button class="btn btn-primary" id="btn-reconnect-saved" onclick="reconnectSavedDevice()">⚡ Conectar com 1 Toque</button>
+          <button class="btn btn-secondary" onclick="clearSavedDevice()" style="flex:0.35;">Esquecer</button>
+        </div>
+      </div>
+
       <div class="tip-box">
-        <strong>Sem precisar digitar IP nem porta!</strong><br />
-        • Para controlar <strong>seu celular</strong> pelo Pad 7: use o <strong>QR Code</strong> abaixo (aponte a câmera do celular e pronto!).<br />
-        • Para controlar <strong>o próprio Pad 7</strong>: abra <em>Depuração por Wi-Fi &gt; Parear dispositivo com código de pareamento</em> em <strong>Tela Dividida</strong> e digite só os <strong>6 números</strong> (não é a senha do roteador Wi-Fi!).
+        <strong>Como conectar sem derrubar o Wi-Fi (super simples):</strong><br />
+        1. No aparelho que você quer controlar (celular ou Pad 7), abra: <em>Configurações &gt; Opções do desenvolvedor &gt; Depuração por Wi-Fi &gt; <strong>Parear dispositivo com código de pareamento</strong></em>.<br />
+        2. Copie os <strong>2 campos</strong> que o Android mostrar na tela abaixo. Depois que conectar, o sistema <strong>fixa a porta 5555 e salva seu aparelho</strong> para você reconectar com 1 toque!
       </div>
 
       <div class="grid-2">
-        <!-- CARD QR CODE -->
+        <!-- PASSO 1: PAREAR (2 CAMPOS DIRETOS DA TELA DO ANDROID) -->
         <div class="card">
-          <h2>📸 Parear Celular por QR Code</h2>
+          <h2>1️⃣ Parear com Código de 6 Dígitos (1ª vez)</h2>
           <p class="hint">
-            No celular Android: <em>Opções do desenvolvedor &gt; Depuração por Wi-Fi &gt; <strong>Parear dispositivo com código QR</strong></em>. Aponte a câmera para o QR abaixo — ele pareia e conecta <strong>automaticamente</strong>!
+            Copie exatamente as 2 informações que aparecem na tela <em>Parear dispositivo com código de pareamento</em> do Android *(⚠️ NÃO é a senha do roteador Wi-Fi!)*.
           </p>
-          <div id="qr-container" style="display:none; text-align:center; margin: 12px 0;">
-            <div id="qr-svg-box" style="display:inline-block; width:220px; max-width:100%; background:#fff; padding:10px; border-radius:14px; box-shadow:0 8px 24px rgba(0,0,0,0.4);"></div>
-            <div id="qr-status-msg" style="margin-top:10px; font-size:13.5px; font-weight:700; color:var(--primary);">Aguardando leitura do QR Code...</div>
+          <label for="pair-host">Endereço IP e porta de pareamento</label>
+          <input id="pair-host" placeholder="Ex.: 192.168.1.50:37421" />
+          <label for="pair-code">Código de pareamento (6 números)</label>
+          <input id="pair-code" inputmode="numeric" maxlength="10" placeholder="Ex.: 482910" style="font-size:20px; letter-spacing:0.16em; text-align:center; font-weight:700;" />
+          <div style="margin-top: 14px;">
+            <button class="btn btn-primary" style="width:100%;" id="btn-pair" onclick="pairWifiAdb()">🔗 Parear e Conectar</button>
           </div>
-          <div class="row" style="margin-top:10px;">
-            <button class="btn btn-primary" id="btn-qr-start" onclick="startQrPairing()">📸 Gerar QR Code</button>
-            <button class="btn btn-secondary" id="btn-qr-cancel" onclick="cancelQrPairing()" style="display:none; flex:0.45;">Cancelar</button>
-          </div>
+          <div id="pair-msg" class="hint" style="margin-top:10px; margin-bottom:0;"></div>
         </div>
 
-        <!-- CARD 6 DIGITOS AUTOMATICO -->
+        <!-- PASSO 2: CONECTAR E FIXAR PORTA 5555 -->
         <div class="card">
-          <h2>⚡ Parear Só com 6 Dígitos (Pad 7)</h2>
+          <h2>2️⃣ Conectar e Fixar Porta 5555</h2>
           <p class="hint">
-            ⚠️ <strong>NÃO é a senha do seu Wi-Fi!</strong> É o código de <strong>6 números</strong> exibido ao tocar em <em>Parear dispositivo com código de pareamento</em>. As portas são detectadas sozinhas!
+            Se o Passo 1 pedir a porta principal: volte 1 tela no Android (em <em>Depuração por Wi-Fi</em>), olhe <strong>Endereço IP e porta</strong> e cole abaixo. Vamos <strong>fixar a porta 5555</strong> e salvar!
           </p>
-          <label for="auto-pair-code">Código de 6 números do Android</label>
-          <input id="auto-pair-code" inputmode="numeric" maxlength="10" placeholder="Ex.: 482910" style="font-size:20px; letter-spacing:0.18em; text-align:center; font-weight:700;" />
-          <div style="margin-top:12px;">
-            <button class="btn btn-primary" style="width:100%;" id="btn-auto-pair" onclick="autoPairWithCode()">⚡ Parear e Conectar Sozinho</button>
+          <label for="conn-host">Endereço IP e porta principal</label>
+          <input id="conn-host" placeholder="Ex.: 192.168.1.50:41289 (ou só 192.168.1.50)" />
+          <label for="conn-port">Porta (opcional se já colocou com : acima)</label>
+          <input id="conn-port" type="number" placeholder="Ex.: 41289 ou 5555" value="5555" />
+          <div style="margin-top: 14px;">
+            <button class="btn btn-primary" style="width:100%;" id="btn-conn" onclick="connectWifiAdb()">📡 Conectar e Salvar Porta 5555</button>
           </div>
-          <div id="auto-pair-msg" class="hint" style="margin-top:10px; margin-bottom:0;"></div>
+          <div id="conn-msg" class="hint" style="margin-top:10px; margin-bottom:0;"></div>
         </div>
       </div>
 
-      <!-- CARD 1-TAP AUTO CONNECT + DISPOSITIVOS -->
+      <!-- DISPOSITIVOS CONECTADOS -->
       <div class="card">
         <h2>
-          <span>🔄 Dispositivos Conectados</span>
+          <span>📱 Dispositivos Conectados Agora</span>
           <div class="row" style="flex: 0 0 auto; gap: 6px;">
-            <button class="btn btn-primary btn-sm" id="btn-auto-conn" onclick="autoConnectWifi()">Detectar e Conectar</button>
+            <button class="btn btn-secondary btn-sm" id="btn-auto-conn" onclick="autoConnectWifi()">Detectar na Rede</button>
             <button class="btn btn-secondary btn-sm" onclick="refreshDevices()">Atualizar</button>
             <button class="btn btn-secondary btn-sm" onclick="restartAdb()">Reiniciar ADB</button>
           </div>
         </h2>
-        <p class="hint">Já pareou antes e o Wi-Fi reconectou? Toque em <strong>Detectar e Conectar</strong> — ele encontra a nova porta sozinho!</p>
         <div id="devices-list">
           <p class="hint">Buscando dispositivos ADB...</p>
         </div>
       </div>
 
-      <!-- MODO MANUAL RECOLHIDO -->
-      <details id="manual-adb-box" class="card" style="cursor:pointer;">
-        <summary style="font-weight:700; font-size:14px; color:var(--muted);">⚙️ Modo Manual (IP e Porta — só se o seu roteador bloquear detecção automática)</summary>
-        <div class="grid-2" style="margin-top:14px; cursor:default;">
-          <div>
-            <h3 style="margin:0 0 6px; font-size:14px;">1. Parear Manual</h3>
-            <label for="pair-host">IP:Porta de Pareamento</label>
-            <input id="pair-host" placeholder="Ex.: 192.168.1.50:37421" />
-            <label for="pair-port">Porta (opcional se já colocou acima)</label>
-            <input id="pair-port" type="number" placeholder="Ex.: 37421" />
-            <label for="pair-code">Código de 6 números</label>
-            <input id="pair-code" inputmode="numeric" placeholder="Ex.: 482910" />
-            <div style="margin-top: 12px;">
-              <button class="btn btn-secondary" style="width:100%;" id="btn-pair" onclick="pairWifiAdb()">🔗 Parear Manual</button>
-            </div>
+      <!-- AVANÇADO: QR CODE (RECOLHIDO COM AVISO CLARO) -->
+      <details id="qr-adb-box" class="card" style="cursor:pointer;">
+        <summary style="font-weight:700; font-size:14px; color:var(--muted);">📸 Opção Avançada: Parear por QR Code (LEIA O AVISO ANTES)</summary>
+        <div style="margin-top:12px; cursor:default;">
+          <div class="tip-box" style="background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.45); color: #fecaca;">
+            ⚠️ <strong>NUNCA escaneie este QR Code com a câmera normal do celular</strong> (senão o celular acha que é uma rede Wi-Fi e desconecta do seu Wi-Fi!).<br />
+            Ele só funciona se você abrir <em>Opções do desenvolvedor &gt; Depuração por Wi-Fi &gt; <strong>Parear dispositivo com código QR</strong></em> e usar o leitor de lá.
           </div>
-
-          <div>
-            <h3 style="margin:0 0 6px; font-size:14px;">2. Conectar Manual</h3>
-            <label for="conn-host">IP:Porta Principal</label>
-            <input id="conn-host" placeholder="Ex.: 192.168.1.50:41289" />
-            <label for="conn-port">Porta (opcional se já colocou acima)</label>
-            <input id="conn-port" type="number" placeholder="Ex.: 41289" value="5555" />
-            <div style="margin-top: 12px;">
-              <button class="btn btn-secondary" style="width:100%;" id="btn-conn" onclick="connectWifiAdb()">📡 Conectar Manual</button>
-            </div>
+          <div id="qr-container" style="display:none; text-align:center; margin: 12px 0;">
+            <div id="qr-svg-box" style="display:inline-block; width:220px; max-width:100%; background:#fff; padding:10px; border-radius:14px; box-shadow:0 8px 24px rgba(0,0,0,0.4);"></div>
+            <div id="qr-status-msg" style="margin-top:10px; font-size:13.5px; font-weight:700; color:var(--primary);">Aguardando leitura...</div>
+          </div>
+          <div class="row">
+            <button class="btn btn-secondary" id="btn-qr-start" onclick="startQrPairing()">📸 Gerar QR Code ADB</button>
+            <button class="btn btn-secondary" id="btn-qr-cancel" onclick="cancelQrPairing()" style="display:none; flex:0.45;">Cancelar</button>
           </div>
         </div>
       </details>
@@ -788,77 +788,180 @@
       return { host, port };
     }
 
-    async function pairWifiAdb() {
-      const btn = document.getElementById('btn-pair');
-      const { host, port } = parseHostPort(
-        document.getElementById('pair-host').value,
-        document.getElementById('pair-port').value,
-        37000
-      );
-      const pairing_code = document.getElementById('pair-code').value.trim();
-      if (!host || !pairing_code) {
-        showToast('Preencha o IP:Porta de pareamento e o código de 6 dígitos.');
-        return;
-      }
-      btn.disabled = true;
-      btn.textContent = 'Pareando...';
+    const SAVED_DEV_KEY = 'artemis_pad7_saved_adb';
+
+    function saveLastDevice(host, port) {
+      if (!host) return;
       try {
-        const res = await apiFetch('/api/system/adb/pair', {
+        localStorage.setItem(SAVED_DEV_KEY, JSON.stringify({ host, port: port || 5555 }));
+        renderSavedDevice();
+      } catch {}
+    }
+
+    function getSavedDevice() {
+      try {
+        const raw = localStorage.getItem(SAVED_DEV_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function renderSavedDevice() {
+      const card = document.getElementById('saved-device-card');
+      const lbl = document.getElementById('saved-device-label');
+      const dev = getSavedDevice();
+      if (!card || !lbl) return;
+      if (dev && dev.host) {
+        card.style.display = 'block';
+        lbl.textContent = `Aparelho salvo: ${dev.host}:${dev.port || 5555} — toque abaixo para reconectar sem digitar nada!`;
+        const connHost = document.getElementById('conn-host');
+        if (connHost && !connHost.value.trim()) connHost.value = dev.host;
+      } else {
+        card.style.display = 'none';
+      }
+    }
+
+    function clearSavedDevice() {
+      try { localStorage.removeItem(SAVED_DEV_KEY); } catch {}
+      renderSavedDevice();
+      showToast('Aparelho salvo removido.');
+    }
+
+    async function reconnectSavedDevice() {
+      const dev = getSavedDevice();
+      if (!dev || !dev.host) return showToast('Nenhum aparelho salvo ainda.');
+      const btn = document.getElementById('btn-reconnect-saved');
+      btn.disabled = true;
+      btn.textContent = 'Conectando...';
+      try {
+        const res = await apiFetch('/api/system/adb/connect', {
           method: 'POST',
-          body: JSON.stringify({ host, port, pairing_code }),
+          body: JSON.stringify({ host: dev.host, port: dev.port || 5555, pin_5555: true }),
         });
-        const r = res.pair_result || {};
+        const r = res.connect_result || {};
         if (r.success) {
-          showToast('✔ Pareado! Agora conecte na porta principal ao lado.');
-          if (!document.getElementById('conn-host').value.trim()) {
-            document.getElementById('conn-host').value = host;
-          }
-          addLog('Wi-Fi ADB Pair', r.message || 'Pareado com sucesso', 'ok');
+          showToast('✔ ' + (r.message || 'Reconectado!'));
+          addLog('Wi-Fi ADB', r.message || `Reconectado em ${dev.host}:${dev.port || 5555}`, 'ok');
+          refreshDevices();
+          setTimeout(() => switchTab('run'), 1000);
         } else {
-          showToast('✘ Falha ao parear: ' + (r.message || 'verifique o código'));
-          addLog('Wi-Fi ADB Pair', r.message || 'Falha ao parear', 'error');
+          // If 5555 changed after reboot, try mDNS auto-connect right away!
+          const autoRes = await apiFetch('/api/system/adb/auto-connect', { method: 'POST' });
+          const ar = autoRes.connect_result || {};
+          if (ar.success) {
+            showToast('✔ ' + (ar.message || 'Reconectado automaticamente!'));
+            refreshDevices();
+            setTimeout(() => switchTab('run'), 1000);
+          } else {
+            showToast('⚠ Porta mudou após reiniciar. Digite a nova porta no Passo 2.');
+            document.getElementById('conn-host').value = dev.host;
+            document.getElementById('conn-port').value = '';
+            document.getElementById('conn-port').focus();
+          }
         }
-        refreshDevices();
       } catch (e) {
         showToast('Erro: ' + e.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = '🔗 Parear Dispositivo';
+        btn.textContent = '⚡ Conectar com 1 Toque';
+      }
+    }
+
+    async function pairWifiAdb() {
+      const btn = document.getElementById('btn-pair');
+      const msgEl = document.getElementById('pair-msg');
+      const rawHost = document.getElementById('pair-host').value.trim();
+      const { host, port } = parseHostPort(rawHost, '', 37000);
+      const pairing_code = document.getElementById('pair-code').value.trim();
+      if (!rawHost.includes(':') || !host || !pairing_code) {
+        showToast('Digite o IP:Porta de pareamento (ex.: 192.168.1.50:37421) e o código de 6 dígitos.');
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Pareando e conectando...';
+      if (msgEl) { msgEl.style.color = 'var(--primary)'; msgEl.textContent = 'Pareando com o aparelho...'; }
+      try {
+        const res = await apiFetch('/api/system/adb/pair', {
+          method: 'POST',
+          body: JSON.stringify({ host, port, pairing_code, pin_5555: true }),
+        });
+        const r = res.pair_result || {};
+        if (msgEl) {
+          msgEl.style.color = r.success ? 'var(--ok)' : 'var(--danger)';
+          msgEl.textContent = r.message || '';
+        }
+        if (r.success) {
+          document.getElementById('conn-host').value = host;
+          document.getElementById('pair-code').value = '';
+          if (r.connected_serial) {
+            const pPort = r.pinned_5555 ? 5555 : parseHostPort(r.connected_serial, '', 5555).port;
+            saveLastDevice(host, pPort);
+            showToast('✔ Pareado e conectado automaticamente!');
+            addLog('Wi-Fi ADB Pair', r.message || 'Pareado e conectado!', 'ok');
+            refreshDevices();
+            setTimeout(() => switchTab('run'), 1200);
+          } else {
+            showToast('✔ Pareado! Agora coloque a porta principal no Passo 2 ao lado.');
+            document.getElementById('conn-port').value = '';
+            document.getElementById('conn-port').focus();
+            addLog('Wi-Fi ADB Pair', r.message || 'Pareado com sucesso', 'ok');
+            refreshDevices();
+          }
+        } else {
+          showToast('✘ ' + (r.message || 'Falha ao parear'));
+          addLog('Wi-Fi ADB Pair', r.message || 'Falha ao parear', 'error');
+        }
+      } catch (e) {
+        if (msgEl) { msgEl.style.color = 'var(--danger)'; msgEl.textContent = 'Erro: ' + e.message; }
+        showToast('Erro: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔗 Parear e Conectar';
       }
     }
 
     async function connectWifiAdb() {
       const btn = document.getElementById('btn-conn');
+      const msgEl = document.getElementById('conn-msg');
       const { host, port } = parseHostPort(
         document.getElementById('conn-host').value,
         document.getElementById('conn-port').value,
         5555
       );
       if (!host) {
-        showToast('Informe o IP e a porta de conexão.');
+        showToast('Informe o IP e a porta principal do aparelho.');
         return;
       }
       btn.disabled = true;
-      btn.textContent = 'Conectando...';
+      btn.textContent = 'Conectando e fixando 5555...';
+      if (msgEl) { msgEl.style.color = 'var(--primary)'; msgEl.textContent = `Conectando em ${host}:${port}...`; }
       try {
         const res = await apiFetch('/api/system/adb/connect', {
           method: 'POST',
-          body: JSON.stringify({ host, port }),
+          body: JSON.stringify({ host, port, pin_5555: true }),
         });
         const r = res.connect_result || {};
+        if (msgEl) {
+          msgEl.style.color = r.success ? 'var(--ok)' : 'var(--danger)';
+          msgEl.textContent = r.message || '';
+        }
         if (r.success) {
-          showToast('✔ Dispositivo conectado via Wi-Fi!');
+          saveLastDevice(r.host || host, r.port || (r.pinned_5555 ? 5555 : port));
+          showToast('✔ ' + (r.message || 'Conectado via Wi-Fi!'));
           addLog('Wi-Fi ADB Connect', r.message || `Conectado em ${host}:${port}`, 'ok');
+          refreshDevices();
+          setTimeout(() => switchTab('run'), 1100);
         } else {
-          showToast('✘ Não conectou: ' + (r.message || 'verifique IP e porta'));
+          showToast('✘ ' + (r.message || 'Não conectou — verifique IP e porta'));
           addLog('Wi-Fi ADB Connect', r.message || 'Falha ao conectar', 'error');
         }
-        refreshDevices();
       } catch (e) {
+        if (msgEl) { msgEl.style.color = 'var(--danger)'; msgEl.textContent = 'Erro: ' + e.message; }
         showToast('Erro: ' + e.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = '📡 Conectar via Wi-Fi';
+        btn.textContent = '📡 Conectar e Salvar Porta 5555';
       }
     }
 
@@ -1243,6 +1346,7 @@
       refreshDevices();
     }
 
+    renderSavedDevice();
     refreshAll();
     connectEventStream();
     setInterval(refreshStatus, 5000);

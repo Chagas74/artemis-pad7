@@ -150,13 +150,16 @@ class PairAdbRequest(BaseModel):
     host: str = Field(description="IP address (or IP:port) of Android device")
     port: int = Field(default=37000, ge=1, le=65535, description="Wireless pairing port")
     pairing_code: str = Field(description="6-digit Wi-Fi pairing code shown on device")
+    pin_5555: bool = Field(default=True, description="Automatically pin fixed TCP port 5555 when connected")
 
 
 @router.post("/adb/pair")
 async def pair_wireless_adb(request: PairAdbRequest):
-    """Pair with a device over Wi-Fi (Android 11+ Wireless Debugging) and return updated readiness."""
-    pair_result = await readiness_engine.pair_wireless_adb(
-        request.host, request.port, request.pairing_code
+    """Pair with a device over Wi-Fi (Android 11+), auto-connect if possible, and return updated readiness."""
+    from artemis.core.diagnostics.wireless_adb import pair_and_auto_connect
+
+    pair_result = await pair_and_auto_connect(
+        request.host, request.port, request.pairing_code, pin_5555=request.pin_5555
     )
     readiness_engine.invalidate_cache()
     updated_report = await readiness_engine.run_all(force_refresh=True)
@@ -171,12 +174,17 @@ class ConnectAdbRequest(BaseModel):
 
     host: str = Field(description="IP address of Android device")
     port: int = Field(default=5555, description="Port number")
+    pin_5555: bool = Field(default=True, description="Pin fixed TCP port 5555 for 1-tap reconnects")
 
 
 @router.post("/adb/connect")
 async def connect_wireless_adb(request: ConnectAdbRequest):
-    """Connect to a device over Wi-Fi and return updated readiness."""
-    connect_result = await readiness_engine.connect_wireless_adb(request.host, request.port)
+    """Connect to a device over Wi-Fi, optionally pinning port 5555, and return updated readiness."""
+    from artemis.core.diagnostics.wireless_adb import connect_and_pin_5555
+
+    connect_result = await connect_and_pin_5555(
+        request.host, request.port, pin_5555=request.pin_5555
+    )
     readiness_engine.invalidate_cache()
     updated_report = await readiness_engine.run_all(force_refresh=True)
     return {

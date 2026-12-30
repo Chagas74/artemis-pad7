@@ -342,6 +342,165 @@ async def auto_pair_with_code(pairing_code: str) -> dict[str, Any]:
     }
 
 
+def _split_host_port(host: str, default_port: int) -> tuple[str, int] | None:
+    clean = (host or "").strip()
+    if not clean:
+        return None
+    port = default_port
+    if ":" in clean and not clean.startswith("["):
+        parts = clean.rsplit(":", 1)
+        if len(parts) == 2 and parts[1].isdigit():
+            clean = parts[0].strip()
+            port = int(parts[1])
+    if not clean or not (1 <= int(port) <= 65535):
+        return None
+    return clean, int(port)
+
+
+async def pair_and_auto_connect(
+    host: str, port: int, pairing_code: str, pin_5555: bool = True
+) -> dict[str, Any]:
+    """Pair with explicit IP:port + 6-digit code, then auto-connect and optionally pin port 5555."""
+    parsed = _split_host_port(host, port)
+    if not parsed:
+        return {"success": False, "message": "Informe um IP e porta de pareamento válidos (ex.: 192.168.1.50:37421)."}
+    clean_host, clean_port = parsed
+    clean_code = re.sub(r"[\s\-]+", "", pairing_code or "").strip()
+    if not clean_code.isdigit() or len(clean_code) != 6:
+        return {
+            "success": False,
+            "message": "O código de pareamento precisa ter exatamente 6 números (mostrado no Android em 'Parear com código de pareamento').",
+        }
+
+    adb = _adb_bin()
+    target = f"{clean_host}:{clean_port}"
+    ok, out = await asyncio.to_thread(_adb_pair_sync, adb, target, clean_code)
+    if not ok:
+        return {
+            "success": False,
+            "target": target,
+            "host": clean_host,
+            "output": out,
+            "message": f"Não foi possível parear em {target}. Confirme se a janela do código de 6 dígitos ainda está aberta na tela do aparelho. ({out})",
+        }
+
+    # Try auto-connecting via mDNS on the same IP right away
+    connected_serial: str | None = None
+    for _ in range(3):
+        await asyncio.sleep(1.0)
+        conn_res = await auto_connect_paired_devices(preferred_host=clean_host)
+        if conn_res["success"] and conn_res["connected"]:
+            connected_serial = conn_res["connected"][0]
+            break
+
+    # Also check fixed port 5555 if already open
+    if not connected_serial:
+        ok_5555, _ = await asyncio.to_thread(_adb_connect_sync, adb, f"{clean_host}:5555")
+        if ok_5555:
+            connected_serial = f"{clean_host}:5555"
+
+    pinned_5555 = False
+    if connected_serial and pin_5555 and not connected_serial.endswith(":5555"):
+        pin_res = await _try_pin_tcpip_5555(adb, connected_serial, clean_host)
+        if pin_res:
+            connected_serial = pin_res
+            pinned_5555 = True
+
+    if connected_serial:
+        return {
+            "success": True,
+            "paired": True,
+            "target": target,
+            "host": clean_host,
+            "connected_serial": connected_serial,
+            "pinned_5555": pinned_5555,
+            "message": (
+                f"Pareado e conectado automaticamente em {connected_serial}!"
+                + (" (Porta fixa 5555 ativada!)" if pinned_5555 else "")
+            ),
+        }
+
+    return {
+        "success": True,
+        "paired": True,
+        "target": target,
+        "host": clean_host,
+        "connected_serial": None,
+        "pinned_5555": False,
+        "message": (
+            f"Pareado com sucesso! Agora volte 1 tela no aparelho (em 'Depuração por Wi-Fi') "
+            f"e digite só a porta principal abaixo para conectar e fixar a porta 5555."
+        ),
+    }
+
+
+async def _try_pin_tcpip_5555(adb: str, current_serial: str, host: str) -> str | None:
+    """Safely enable fixed TCP port 5555 on an already-connected device."""
+    try:
+        res = await asyncio.to_thread(
+            subprocess.run,
+            [adb, "-s", current_serial, "tcpip", "5555"],
+            capture_output=True,
+            text=True,
+            timeout=8,
+            env=_adb_env(),
+        )
+        if res.returncode != 0:
+            return None
+        await asyncio.sleep(1.5)
+        fixed_addr = f"{host}:5555"
+        ok, _ = await asyncio.to_thread(_adb_connect_sync, adb, fixed_addr)
+        if ok:
+            return fixed_addr
+        # Fallback: keep original serial connected
+        await asyncio.to_thread(_adb_connect_sync, adb, current_serial)
+        return None
+    except Exception:
+        return None
+
+
+async def connect_and_pin_5555(host: str, port: int = 5555, pin_5555: bool = True) -> dict[str, Any]:
+    """Connect to host:port and optionally pin fixed port 5555 for 1-tap future reconnects."""
+    parsed = _split_host_port(host, port)
+    if not parsed:
+        return {"success": False, "message": "Informe o IP e a porta principal do aparelho."}
+    clean_host, clean_port = parsed
+    target = f"{clean_host}:{clean_port}"
+    adb = _adb_bin()
+
+    ok, out = await asyncio.to_thread(_adb_connect_sync, adb, target)
+    if not ok:
+        return {
+            "success": False,
+            "target": target,
+            "host": clean_host,
+            "output": out,
+            "message": f"Não conectou em {target}. Confirme se o aparelho já foi pareado e se a porta está correta. ({out})",
+        }
+
+    final_serial = target
+    pinned = clean_port == 5555
+    if pin_5555 and clean_port != 5555:
+        pinned_addr = await _try_pin_tcpip_5555(adb, target, clean_host)
+        if pinned_addr:
+            final_serial = pinned_addr
+            pinned = True
+
+    return {
+        "success": True,
+        "target": final_serial,
+        "host": clean_host,
+        "port": 5555 if pinned else clean_port,
+        "pinned_5555": pinned,
+        "output": out,
+        "message": (
+            f"Conectado em {final_serial}! Porta fixa 5555 salva para reconectar com 1 toque."
+            if pinned
+            else f"Conectado em {final_serial}!"
+        ),
+    }
+
+
 class QrPairingManager:
     """Manages an Android 11+ Wireless Debugging QR code pairing session."""
 
