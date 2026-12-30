@@ -86,6 +86,11 @@ set -e
 if command -v termux-wake-lock >/dev/null 2>&1; then
     termux-wake-lock || true
 fi
+# Inicia o servidor ADB nativo do Termux (com suporte real a mDNS OpenScreen fora do proot)
+if command -v adb >/dev/null 2>&1; then
+    export ADB_MDNS_OPENSCREEN=1
+    adb start-server >/dev/null 2>&1 || true
+fi
 exec proot-distro login ubuntu -- bash -lc 'cd ${UBUNTU_DIR} && exec bash tablet/artemis-pad.sh "\$@"' artemis-pad "\$@"
 EOF
 

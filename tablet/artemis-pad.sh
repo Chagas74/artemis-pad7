@@ -47,9 +47,11 @@ export ARTEMIS_DISABLE_SCRCPY="true"
 export ADB_MDNS_OPENSCREEN="1"
 export PYTHONUNBUFFERED="1"
 
-# Inicia o servidor ADB local silenciosamente com mDNS OpenScreen ativo
-if command -v adb >/dev/null 2>&1; then
-    adb start-server >/dev/null 2>&1 || true
+# Só inicia o ADB do Ubuntu se o servidor ADB nativo do Termux ainda não estiver ativo na porta 5037
+if ! python3 -c "import socket; s=socket.create_connection(('127.0.0.1', 5037), 0.5); s.close()" 2>/dev/null; then
+    if command -v adb >/dev/null 2>&1; then
+        adb start-server >/dev/null 2>&1 || true
+    fi
 fi
 
 BOLD='\033[1m'

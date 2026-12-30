@@ -548,7 +548,8 @@ class QrPairingManager:
         if self._task and not self._task.done():
             self._task.cancel()
 
-        service_name = "ARTEMIS-" + "".join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(6))
+        # Exact Android Studio / AOSP AdbQrCode format: WIFI:T:ADB;S:studio-<10>;P:<10>;;
+        service_name = "studio-" + "".join(secrets.choice(_ALNUM) for _ in range(10))
         password = "".join(secrets.choice(_ALNUM) for _ in range(10))
         payload = f"WIFI:T:ADB;S:{service_name};P:{password};;"
         qr_svg = make_qr_svg(payload, border=4)
@@ -561,7 +562,7 @@ class QrPairingManager:
             "service_name": service_name,
             "qr_svg": qr_svg,
             "device_serial": None,
-            "message": "Aguardando leitura do QR Code pelo celular Android...",
+            "message": "Aguardando leitura do QR Code pelo leitor de Depuração por Wi-Fi...",
             "expires_at": expires_at,
         }
 
@@ -575,6 +576,25 @@ class QrPairingManager:
     ) -> None:
         adb = _adb_bin()
         try:
+            # Verify mDNS daemon is available on the active ADB server
+            mdns_chk = await asyncio.to_thread(
+                subprocess.run,
+                [adb, "mdns", "check"],
+                capture_output=True,
+                text=True,
+                timeout=5,
+                env=_adb_env(),
+            )
+            chk_out = (mdns_chk.stdout + "\n" + mdns_chk.stderr).strip()
+            if "unavailable" in chk_out.lower() or "not supported" in chk_out.lower():
+                self._state["status"] = "failed"
+                self._state["message"] = (
+                    "O servidor ADB atual não está com mDNS ativo (necessário para QR Code). "
+                    "Reinicie usando o comando atualizado 'artemis-pad' (com ADB nativo do Termux) "
+                    f"ou use o código de 6 dígitos acima. ({chk_out})"
+                )
+                return
+
             while time.time() < expires_at:
                 if self._state.get("session_id") != session_id:
                     return
@@ -608,6 +628,11 @@ class QrPairingManager:
                             connected_serial = conn_res["connected"][0]
                             break
 
+                    if connected_serial and not connected_serial.endswith(":5555"):
+                        pinned = await _try_pin_tcpip_5555(adb, connected_serial, match["host"])
+                        if pinned:
+                            connected_serial = pinned
+
                     self._state["status"] = "connected"
                     self._state["device_serial"] = connected_serial
                     if connected_serial:
@@ -616,7 +641,7 @@ class QrPairingManager:
                         )
                     else:
                         self._state["message"] = (
-                            "Pareado com sucesso! Toque em 'Detectar e Conectar Automaticamente' "
+                            "Pareado com sucesso! Toque em 'Detectar na Rede' "
                             "se o aparelho ainda não aparecer na lista."
                         )
                     return
