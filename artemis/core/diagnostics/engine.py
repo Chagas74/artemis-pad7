@@ -394,6 +394,72 @@ class ReadinessEngine:
 
         return emulator_manager.dismiss()
 
+    @staticmethod
+    def _normalize_adb_target(host: str, port: int) -> tuple[str, int] | None:
+        """Accept either a bare host/IP plus port or a combined host:port string."""
+        clean_host = host.strip()
+        if not clean_host:
+            return None
+        if ":" in clean_host and not clean_host.startswith("["):
+            parts = clean_host.rsplit(":", 1)
+            if len(parts) == 2 and parts[1].isdigit():
+                clean_host = parts[0].strip()
+                port = int(parts[1])
+        if not clean_host or not (1 <= int(port) <= 65535):
+            return None
+        return clean_host, int(port)
+
+    async def pair_wireless_adb(
+        self, host: str, port: int, pairing_code: str
+    ) -> dict[str, Any]:
+        """Pair with an Android 11+ device over Wi-Fi using `adb pair`."""
+        if not adb_server_connection.current_endpoint().is_local_default:
+            return {
+                "success": False,
+                "message": "Switch to local ADB before pairing a Wireless ADB device.",
+            }
+        normalized = self._normalize_adb_target(host, port)
+        if not normalized:
+            return {"success": False, "message": "Invalid host IP address or pairing port."}
+        clean_host, clean_port = normalized
+        clean_code = pairing_code.strip()
+        if not clean_code:
+            return {"success": False, "message": "Wi-Fi pairing code cannot be empty."}
+
+        target = f"{clean_host}:{clean_port}"
+        adb_path = toolchain.resolve("adb") or "adb"
+
+        def _pair_sync():
+            try:
+                res = subprocess.run(
+                    [adb_path, "pair", target, clean_code],
+                    capture_output=True,
+                    text=True,
+                    timeout=15,
+                )
+                output = (res.stdout + "\n" + res.stderr).strip()
+                lower = output.lower()
+                success = (
+                    res.returncode == 0
+                    and ("successfully paired" in lower or "paired to" in lower)
+                    and "failed" not in lower
+                )
+                return {
+                    "success": success,
+                    "target": target,
+                    "output": output,
+                    "message": f"Successfully paired with {target}" if success else (output or "Pairing failed."),
+                }
+            except Exception as exc:
+                return {
+                    "success": False,
+                    "target": target,
+                    "message": f"Pairing error: {exc}",
+                }
+
+        logger.info(f"[ReadinessEngine] Pairing with wireless ADB target '{target}'...")
+        return await asyncio.to_thread(_pair_sync)
+
     async def connect_wireless_adb(self, host: str, port: int = 5555) -> dict[str, Any]:
         """Connect to an Android device over Wi-Fi via adb connect."""
         if not adb_server_connection.current_endpoint().is_local_default:
@@ -401,10 +467,11 @@ class ReadinessEngine:
                 "success": False,
                 "message": "Switch to local ADB before connecting a Wireless ADB device.",
             }
-        clean_host = host.strip()
-        if not clean_host:
+        normalized = self._normalize_adb_target(host, port)
+        if not normalized:
             return {"success": False, "message": "Host IP address cannot be empty"}
-        target = f"{clean_host}:{port}"
+        clean_host, clean_port = normalized
+        target = f"{clean_host}:{clean_port}"
         adb_path = toolchain.resolve("adb") or "adb"
 
         def _connect_sync():

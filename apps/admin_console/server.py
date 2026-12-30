@@ -296,6 +296,16 @@ async def serve_showcase_spa(full_path: str):
 
     clean_path = full_path.strip("/")
 
+    # Lightweight touch-friendly Tablet UI route (no Angular/Node build needed)
+    tablet_index = _admin_console_dir / "tablet.html"
+    if (
+        clean_path in ("tablet", "pad")
+        or clean_path.startswith("tablet/")
+        or clean_path.startswith("pad/")
+    ):
+        if tablet_index.exists():
+            return HTMLResponse(tablet_index.read_text(encoding="utf-8"))
+
     # Admin / Debug Console routes
     if (
         clean_path in ("admin", "debug")
@@ -305,6 +315,14 @@ async def serve_showcase_spa(full_path: str):
         admin_index = _admin_console_dir / "index.html"
         if admin_index.exists():
             return HTMLResponse(admin_index.read_text(encoding="utf-8"))
+
+    # Prefer the lightweight Tablet UI at root when ARTEMIS_UI_MODE=tablet
+    if (
+        not clean_path
+        and os.environ.get("ARTEMIS_UI_MODE", "").strip().lower() == "tablet"
+        and tablet_index.exists()
+    ):
+        return HTMLResponse(tablet_index.read_text(encoding="utf-8"))
 
     showcase_dist = _get_showcase_dist()
 
@@ -327,7 +345,11 @@ async def serve_showcase_spa(full_path: str):
     if index_file.exists():
         return HTMLResponse(index_file.read_text(encoding="utf-8"))
 
-    # Fallback message if Showcase UI is not built
+    # Automatically serve the zero-build Tablet UI when Showcase UI is not built
+    if tablet_index.exists():
+        return HTMLResponse(tablet_index.read_text(encoding="utf-8"))
+
+    # Fallback message if neither Showcase UI nor Tablet UI is present
     fallback_html = """<!DOCTYPE html>
 <html lang="en">
 <head>

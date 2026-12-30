@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ARTEMIS Pad 7 — Controle Android por IA</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1c2842;
+      --border: #2a3a5e;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-dark: #0284c7;
+      --accent: #818cf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #172554 0%, var(--bg) 50%);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 32px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 17, 32, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #0b1120;
+      font-size: 16px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.2;
+    }
+
+    .brand small {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .status-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .dot.warn { background: var(--warn); }
+    .dot.danger { background: var(--danger); }
+    .dot.running { background: var(--primary); animation: pulse 1.2s infinite; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.25); }
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: var(--surface);
+      padding: 6px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+      padding: 12px 10px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--primary-dark), #4f46e5);
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(2, 132, 199, 0.35);
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 760px) {
+      .grid-2 { grid-template-columns: 1fr 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .card h2 {
+      margin: 0 0 8px 0;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+      margin: 0 0 12px 0;
+    }
+
+    .tip-box {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-bottom: 14px;
+      color: #e0f2fe;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 10px 0 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: #0b1325;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 15px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+    }
+
+    textarea {
+      min-height: 105px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .row > * { flex: 1; min-width: 130px; }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #0b1120;
+    }
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-sm {
+      padding: 8px 12px;
+      font-size: 13px;
+      border-radius: 10px;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .chip:hover, .chip:active {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .profile-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .profile-opt {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #0b1325;
+      color: var(--muted);
+      text-align: left;
+      cursor: pointer;
+    }
+    .profile-opt strong { display: block; color: var(--text); font-size: 14px; }
+    .profile-opt span { font-size: 11.5px; }
+    .profile-opt.selected {
+      border-color: var(--primary);
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .log-box {
+      background: #070d1a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      max-height: 360px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+
+    .log-item {
+      padding: 7px 9px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      background: rgba(28, 40, 66, 0.55);
+      border-left: 3px solid var(--primary);
+      word-break: break-word;
+    }
+    .log-item.error { border-left-color: var(--danger); background: rgba(239, 68, 68, 0.12); }
+    .log-item.ok { border-left-color: var(--ok); background: rgba(34, 197, 94, 0.12); }
+    .log-item .meta { color: var(--muted); font-size: 11px; margin-bottom: 2px; }
+
+    .device-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      background: #0b1325;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .probe-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #0b1325;
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    .badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .badge-pass { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+    .badge-warn { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+    .badge-fail { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #fff;
+      border: 1px solid var(--primary);
+      padding: 11px 18px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      z-index: 99;
+      display: none;
+      max-width: 92vw;
+      text-align: center;
+    }
+    .toast.show { display: block; }
+
+    .footer-links {
+      text-align: center;
+      margin-top: 14px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .footer-links a { color: var(--primary); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-dot">A</div>
+      <div>
+        <h1>ARTEMIS Pad 7</h1>
+        <small>Automação Android por IA • Modo Tablet</small>
+      </div>
+    </div>
+    <div class="status-pills">
+      <span class="pill" id="pill-state"><span class="dot" id="dot-state"></span><span id="txt-state">Conectando...</span></span>
+      <span class="pill" id="pill-dev"><span class="dot" id="dot-dev"></span><span id="txt-dev">0 dispositivos</span></span>
+      <button class="btn btn-secondary btn-sm" onclick="refreshAll()">Atualizar</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="run" onclick="switchTab('run')">Controlar</button>
+      <button class="tab-btn" data-tab="wifi" onclick="switchTab('wifi')">Wi-Fi ADB</button>
+      <button class="tab-btn" data-tab="config" onclick="switchTab('config')">Configuração</button>
+    </nav>
+
+    <!-- ABA 1: CONTROLAR -->
+    <section id="tab-run" class="panel active">
+      <div class="card">
+        <h2>Nova Tarefa para o Android</h2>
+        <p class="hint">Descreva o que o ARTEMIS deve fazer no seu Pad 7 ou no celular conectado via ADB.</p>
+
+        <div class="grid-2">
+          <div>
+            <label for="device-select">Dispositivo Alvo</label>
+            <select id="device-select">
+              <option value="">Automático (primeiro disponível)</option>
+            </select>
+          </div>
+          <div>
+            <label>Perfil de Execução</label>
+            <div class="profile-toggle">
+              <button type="button" class="profile-opt selected" id="prof-flash" onclick="setProfile('flash')">
+                <strong>⚡ Flash</strong>
+                <span>Rápido (3–5s/passo)</span>
+              </button>
+              <button type="button" class="profile-opt" id="prof-pro" onclick="setProfile('pro')">
+                <strong>🧠 Pro</strong>
+                <span>Plano + Verificação</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <label for="goal-input">Instrução em linguagem natural</label>
+        <textarea id="goal-input" placeholder="Ex.: Abra as Configurações, entre em Bateria e me informe a porcentagem atual."></textarea>
+
+        <div class="chips">
+          <button type="button" class="chip" onclick="fillGoal('Abra as Configurações, entre em Bateria e me informe o nível atual.')">🔋 Ver bateria</button>
+          <button type="button" class="chip" onclick="fillGoal('Abra as Configurações de Wi-Fi e informe qual rede está conectada.')">📶 Rede Wi-Fi</button>
+          <button type="button" class="chip" onclick="fillGoal('Abra o Chrome e pesquise a previsão do tempo para hoje.')">🌐 Previsão no Chrome</button>
+          <button type="button" class="chip" onclick="fillGoal('Volte para a tela inicial e liste os principais aplicativos visíveis.')">📱 Ler tela inicial</button>
+        </div>
+
+        <div class="row">
+          <button class="btn btn-primary" id="btn-run" onclick="runTask()">▶ Executar Tarefa</button>
+          <button class="btn btn-danger" id="btn-stop" onclick="stopTask()" style="flex: 0.45;">■ Parar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>Acompanhamento em Tempo Real</span>
+          <button class="btn btn-secondary btn-sm" onclick="clearLogs()">Limpar</button>
+        </h2>
+        <div id="live-logs" class="log-box">
+          <div class="log-item">
+            <div class="meta">Sistema</div>
+            Pronto. Conecte um dispositivo na aba <strong>Wi-Fi ADB</strong> e envie uma instrução acima.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 2: WI-FI ADB -->
+    <section id="tab-wifi" class="panel">
+      <div class="tip-box">
+        <strong>Dica para Xiaomi / Redmi Pad 7 (HyperOS):</strong><br />
+        Se for controlar o <strong>próprio tablet</strong>, abra <em>Configurações &gt; Configurações adicionais &gt; Opções do desenvolvedor &gt; Depuração por Wi-Fi</em> em <strong>Tela Dividida</strong> junto com este navegador! Assim o código de 6 dígitos não cancela enquanto você digita aqui.<br />
+        Lembre também de ativar <strong>Depuração USB (Configurações de segurança)</strong> para liberar cliques automáticos.
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>1. Parear (1ª vez — 6 dígitos)</h2>
+          <p class="hint">Toque em <em>Parear dispositivo com código de pareamento</em> e digite os dados abaixo:</p>
+          <label for="pair-host">IP ou IP:Porta de Pareamento</label>
+          <input id="pair-host" placeholder="Ex.: 192.168.1.50:37421 ou 192.168.1.50" />
+          <label for="pair-port">Porta de Pareamento (se não colocou acima)</label>
+          <input id="pair-port" type="number" placeholder="Ex.: 37421" />
+          <label for="pair-code">Código de Pareamento (6 dígitos)</label>
+          <input id="pair-code" inputmode="numeric" placeholder="Ex.: 482910" />
+          <div style="margin-top: 14px;">
+            <button class="btn btn-primary" style="width:100%;" id="btn-pair" onclick="pairWifiAdb()">🔗 Parear Dispositivo</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>2. Conectar (Porta principal)</h2>
+          <p class="hint">Após parear, volte 1 tela em <em>Depuração por Wi-Fi</em> e use o <strong>Endereço IP e porta</strong> principal (a porta muda!):</p>
+          <label for="conn-host">IP ou IP:Porta de Conexão</label>
+          <input id="conn-host" placeholder="Ex.: 192.168.1.50:41289 ou 192.168.1.50" />
+          <label for="conn-port">Porta de Conexão (se não colocou acima)</label>
+          <input id="conn-port" type="number" placeholder="Ex.: 41289" value="5555" />
+          <div style="margin-top: 14px;">
+            <button class="btn btn-primary" style="width:100%;" id="btn-conn" onclick="connectWifiAdb()">📡 Conectar via Wi-Fi</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>Dispositivos Conectados</span>
+          <div class="row" style="flex: 0 0 auto; gap: 6px;">
+            <button class="btn btn-secondary btn-sm" onclick="refreshDevices()">Atualizar</button>
+            <button class="btn btn-secondary btn-sm" onclick="restartAdb()">Reiniciar ADB</button>
+          </div>
+        </h2>
+        <div id="devices-list">
+          <p class="hint">Buscando dispositivos ADB...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 3: CONFIGURAÇÃO -->
+    <section id="tab-config" class="panel">
+      <div class="card">
+        <h2>Chave de API de Inteligência Artificial</h2>
+        <p class="hint">Configure pelo menos um provedor (salvo automaticamente no <code>.env</code> local do seu tablet). <strong>Google Gemini</strong> oferece a melhor precisão espacial; <strong>OpenRouter</strong> também é suportado.</p>
+        <div id="creds-status" class="chips"></div>
+
+        <div class="grid-2">
+          <div>
+            <label for="cred-provider">Provedor</label>
+            <select id="cred-provider">
+              <option value="google">Google Gemini (GEMINI_API_KEY) — Recomendado</option>
+              <option value="openrouter">OpenRouter (OPEN_ROUTER_API_KEY)</option>
+              <option value="openai">OpenAI (OPENAI_API_KEY)</option>
+              <option value="anthropic">Anthropic Claude (ANTHROPIC_API_KEY)</option>
+            </select>
+          </div>
+          <div>
+            <label for="cred-key">Chave de API</label>
+            <input id="cred-key" type="password" placeholder="Cole sua chave de API aqui..." autocomplete="off" />
+          </div>
+        </div>
+
+        <div class="row" style="margin-top: 14px;">
+          <button class="btn btn-secondary" onclick="testCredential()">Testar Chave</button>
+          <button class="btn btn-primary" onclick="saveCredential()">Salvar no Tablet (.env)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>Diagnóstico do Sistema</span>
+          <button class="btn btn-secondary btn-sm" onclick="loadReadiness(true)">Reverificar</button>
+        </h2>
+        <div id="probes-list">
+          <p class="hint">Carregando diagnóstico...</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer-links">
+      ARTEMIS Pad 7 • <a href="/admin">Abrir Console Debug Avançado</a>
+    </div>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let selectedProfile = 'flash';
+    let eventSource = null;
+
+    function showToast(msg, duration = 3500) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove('show'), duration);
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === name);
+      });
+      document.querySelectorAll('.panel').forEach(p => {
+        p.classList.toggle('active', p.id === 'tab-' + name);
+      });
+      if (name === 'wifi') refreshDevices();
+      if (name === 'config') { loadCredentials(); loadReadiness(false); }
+    }
+
+    function setProfile(p) {
+      selectedProfile = p;
+      document.getElementById('prof-flash').classList.toggle('selected', p === 'flash');
+      document.getElementById('prof-pro').classList.toggle('selected', p === 'pro');
+    }
+
+    function fillGoal(text) {
+      document.getElementById('goal-input').value = text;
+    }
+
+    function addLog(title, body, type = '') {
+      const box = document.getElementById('live-logs');
+      const div = document.createElement('div');
+      div.className = 'log-item' + (type ? ' ' + type : '');
+      const now = new Date().toLocaleTimeString('pt-BR');
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.textContent = `${now} • ${title}`;
+      const content = document.createElement('div');
+      content.textContent = typeof body === 'string' ? body : JSON.stringify(body, null, 2);
+      div.appendChild(meta);
+      div.appendChild(content);
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function clearLogs() {
+      document.getElementById('live-logs').innerHTML = '';
+    }
+
+    async function apiFetch(url, opts = {}) {
+      const res = await fetch(url, {
+        headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+        ...opts,
+      });
+      const text = await res.text();
+      let data = {};
+      try { data = text ? JSON.parse(text) : {}; } catch { data = { raw: text }; }
+      if (!res.ok) {
+        throw new Error(data.detail || data.message || data.error || `HTTP ${res.status}`);
+      }
+      return data;
+    }
+
+    async function refreshStatus() {
+      try {
+        const st = await apiFetch('/api/status');
+        const dot = document.getElementById('dot-state');
+        const txt = document.getElementById('txt-state');
+        dot.className = 'dot';
+        if (st.status === 'running') {
+          dot.classList.add('running');
+          txt.textContent = 'Executando...';
+        } else if (st.status === 'paused') {
+          dot.classList.add('warn');
+          txt.textContent = 'Pausado';
+        } else {
+          dot.classList.add('ok');
+          txt.textContent = 'Pronto';
+        }
+      } catch (e) {
+        document.getElementById('dot-state').className = 'dot danger';
+        document.getElementById('txt-state').textContent = 'Offline';
+      }
+    }
+
+    async function refreshDevices() {
+      try {
+        const data = await apiFetch('/api/devices');
+        const devices = data.devices || [];
+        const sel = document.getElementById('device-select');
+        const prev = sel.value;
+        sel.innerHTML = '<option value="">Automático (primeiro disponível)</option>';
+        devices.forEach(d => {
+          const serial = d.serial || d.device_id || d.id;
+          const label = d.model ? `${d.model} (${serial})` : serial;
+          const status = d.busy ? ' [ocupado]' : ' [livre]';
+          const opt = document.createElement('option');
+          opt.value = serial;
+          opt.textContent = label + status;
+          sel.appendChild(opt);
+        });
+        if (prev) sel.value = prev;
+
+        const dot = document.getElementById('dot-dev');
+        const txt = document.getElementById('txt-dev');
+        dot.className = 'dot ' + (devices.length > 0 ? 'ok' : 'warn');
+        txt.textContent = devices.length === 1 ? '1 dispositivo' : `${devices.length} dispositivos`;
+
+        const list = document.getElementById('devices-list');
+        if (devices.length === 0) {
+          list.innerHTML = '<p class="hint">Nenhum dispositivo conectado ainda. Use o formulário acima para parear e conectar via Wi-Fi.</p>';
+          return;
+        }
+        list.innerHTML = '';
+        devices.forEach(d => {
+          const serial = d.serial || d.device_id || d.id;
+          const row = document.createElement('div');
+          row.className = 'device-row';
+          row.innerHTML = `
+            <div>
+              <strong>${escapeHtml(d.model || serial)}</strong><br/>
+              <small style="color:var(--muted)">Serial: ${escapeHtml(serial)} • Status: ${d.busy ? 'Ocupado' : 'Disponível'}</small>
+            </div>
+            <button class="btn btn-secondary btn-sm">Usar este</button>
+          `;
+          row.querySelector('button').onclick = () => selectDevice(serial);
+          list.appendChild(row);
+        });
+      } catch (e) {
+        document.getElementById('devices-list').innerHTML = `<p class="hint">Erro ao listar dispositivos: ${escapeHtml(e.message)}</p>`;
+      }
+    }
+
+    async function selectDevice(serial) {
+      try {
+        await apiFetch('/api/system/devices/select', {
+          method: 'POST',
+          body: JSON.stringify({ serial }),
+        });
+        document.getElementById('device-select').value = serial;
+        showToast(`Dispositivo selecionado: ${serial}`);
+        switchTab('run');
+      } catch (e) {
+        showToast(`Erro: ${e.message}`);
+      }
+    }
+
+    function parseHostPort(hostVal, portVal, defaultPort) {
+      const clean = (hostVal || '').trim();
+      let host = clean;
+      let port = parseInt(portVal, 10) || defaultPort;
+      if (clean.includes(':') && !clean.startsWith('[')) {
+        const idx = clean.lastIndexOf(':');
+        const maybePort = clean.slice(idx + 1);
+        if (/^\d+$/.test(maybePort)) {
+          host = clean.slice(0, idx).trim();
+          port = parseInt(maybePort, 10);
+        }
+      }
+      return { host, port };
+    }
+
+    async function pairWifiAdb() {
+      const btn = document.getElementById('btn-pair');
+      const { host, port } = parseHostPort(
+        document.getElementById('pair-host').value,
+        document.getElementById('pair-port').value,
+        37000
+      );
+      const pairing_code = document.getElementById('pair-code').value.trim();
+      if (!host || !pairing_code) {
+        showToast('Preencha o IP:Porta de pareamento e o código de 6 dígitos.');
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Pareando...';
+      try {
+        const res = await apiFetch('/api/system/adb/pair', {
+          method: 'POST',
+          body: JSON.stringify({ host, port, pairing_code }),
+        });
+        const r = res.pair_result || {};
+        if (r.success) {
+          showToast('✔ Pareado! Agora conecte na porta principal ao lado.');
+          if (!document.getElementById('conn-host').value.trim()) {
+            document.getElementById('conn-host').value = host;
+          }
+          addLog('Wi-Fi ADB Pair', r.message || 'Pareado com sucesso', 'ok');
+        } else {
+          showToast('✘ Falha ao parear: ' + (r.message || 'verifique o código'));
+          addLog('Wi-Fi ADB Pair', r.message || 'Falha ao parear', 'error');
+        }
+        refreshDevices();
+      } catch (e) {
+        showToast('Erro: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔗 Parear Dispositivo';
+      }
+    }
+
+    async function connectWifiAdb() {
+      const btn = document.getElementById('btn-conn');
+      const { host, port } = parseHostPort(
+        document.getElementById('conn-host').value,
+        document.getElementById('conn-port').value,
+        5555
+      );
+      if (!host) {
+        showToast('Informe o IP e a porta de conexão.');
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Conectando...';
+      try {
+        const res = await apiFetch('/api/system/adb/connect', {
+          method: 'POST',
+          body: JSON.stringify({ host, port }),
+        });
+        const r = res.connect_result || {};
+        if (r.success) {
+          showToast('✔ Dispositivo conectado via Wi-Fi!');
+          addLog('Wi-Fi ADB Connect', r.message || `Conectado em ${host}:${port}`, 'ok');
+        } else {
+          showToast('✘ Não conectou: ' + (r.message || 'verifique IP e porta'));
+          addLog('Wi-Fi ADB Connect', r.message || 'Falha ao conectar', 'error');
+        }
+        refreshDevices();
+      } catch (e) {
+        showToast('Erro: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '📡 Conectar via Wi-Fi';
+      }
+    }
+
+    async function restartAdb() {
+      try {
+        showToast('Reiniciando servidor ADB...');
+        await apiFetch('/api/system/adb/restart', { method: 'POST' });
+        showToast('✔ Servidor ADB reiniciado.');
+        refreshDevices();
+      } catch (e) {
+        showToast('Erro: ' + e.message);
+      }
+    }
+
+    async function runTask() {
+      const goal = document.getElementById('goal-input').value.trim();
+      const device_serial = document.getElementById('device-select').value || null;
+      if (!goal) {
+        showToast('Digite uma instrução antes de executar.');
+        return;
+      }
+      const btn = document.getElementById('btn-run');
+      btn.disabled = true;
+      try {
+        const res = await apiFetch('/api/run', {
+          method: 'POST',
+          body: JSON.stringify({
+            goal,
+            profile: selectedProfile,
+            device_serial,
+            ingress: 'tablet_ui',
+          }),
+        });
+        if (res.status === 'rejected') {
+          addLog('Tarefa rejeitada', res.error || 'Nenhum dispositivo pronto.', 'error');
+          showToast('✘ ' + (res.error || 'Tarefa rejeitada'));
+        } else {
+          addLog(`Tarefa enviada (${selectedProfile.toUpperCase()})`, goal, 'ok');
+          showToast('▶ Tarefa iniciada!');
+          refreshStatus();
+        }
+      } catch (e) {
+        addLog('Erro ao iniciar tarefa', e.message, 'error');
+        showToast('Erro: ' + e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function stopTask() {
+      try {
+        const res = await apiFetch('/api/stop', {
+          method: 'POST',
+          body: JSON.stringify({ all: true }),
+        });
+        addLog('Parar', res.status === 'stopped' ? 'Execução interrompida.' : 'Nenhuma tarefa ativa.', 'error');
+        showToast(res.status === 'stopped' ? '■ Tarefa parada.' : 'Nenhuma tarefa rodando.');
+        refreshStatus();
+      } catch (e) {
+        showToast('Erro ao parar: ' + e.message);
+      }
+    }
+
+    async function loadCredentials() {
+      try {
+        const data = await apiFetch('/api/system/credentials');
+        const box = document.getElementById('creds-status');
+        box.innerHTML = '';
+        (data.providers || []).filter(p => p.name !== 'gemini').forEach(p => {
+          const span = document.createElement('span');
+          span.className = 'pill';
+          span.innerHTML = `<span class="dot ${p.configured ? 'ok' : ''}"></span>${escapeHtml(p.name)}: ${p.configured ? 'Configurada' : 'Vazia'}`;
+          box.appendChild(span);
+        });
+      } catch (e) {}
+    }
+
+    async function testCredential() {
+      const provider = document.getElementById('cred-provider').value;
+      const api_key = document.getElementById('cred-key').value.trim();
+      if (!api_key) return showToast('Cole uma chave de API primeiro.');
+      try {
+        showToast('Testando chave...');
+        const res = await apiFetch('/api/system/credentials/test', {
+          method: 'POST',
+          body: JSON.stringify({ provider, api_key }),
+        });
+        showToast('✔ ' + (res.message || 'Chave válida!'));
+      } catch (e) {
+        showToast('✘ ' + e.message);
+      }
+    }
+
+    async function saveCredential() {
+      const provider = document.getElementById('cred-provider').value;
+      const api_key = document.getElementById('cred-key').value.trim();
+      if (!api_key) return showToast('Cole uma chave de API primeiro.');
+      try {
+        showToast('Validando e salvando...');
+        await apiFetch('/api/system/credentials', {
+          method: 'POST',
+          body: JSON.stringify({ provider, api_key, persist_to_env: true }),
+        });
+        document.getElementById('cred-key').value = '';
+        showToast('✔ Chave salva no .env do tablet!');
+        loadCredentials();
+        loadReadiness(true);
+      } catch (e) {
+        showToast('✘ ' + e.message);
+      }
+    }
+
+    async function loadReadiness(force = false) {
+      const box = document.getElementById('probes-list');
+      try {
+        const rep = await apiFetch(`/api/system/readiness?force=${force ? 'true' : 'false'}`);
+        const probes = rep.probes || [];
+        box.innerHTML = '';
+        probes.forEach(p => {
+          const st = (p.status || '').toLowerCase();
+          const cls = st === 'pass' ? 'badge-pass' : (st === 'warn' || st === 'warning' ? 'badge-warn' : 'badge-fail');
+          const el = document.createElement('div');
+          el.className = 'probe-item';
+          el.innerHTML = `
+            <div>
+              <strong>${escapeHtml(p.title || p.id)}</strong><br/>
+              <span style="color:var(--muted)">${escapeHtml(p.summary || '')}</span>
+            </div>
+            <span class="badge ${cls}">${escapeHtml(p.status || 'info')}</span>
+          `;
+          box.appendChild(el);
+        });
+      } catch (e) {
+        box.innerHTML = `<p class="hint">Erro ao carregar diagnóstico: ${escapeHtml(e.message)}</p>`;
+      }
+    }
+
+    function connectEventStream() {
+      if (eventSource) eventSource.close();
+      try {
+        eventSource = new EventSource('/api/stream/active');
+        const interesting = ['session_started', 'session_ended', 'step_completed', 'action_executed', 'thought', 'status', 'error', 'log'];
+        interesting.forEach(evt => {
+          eventSource.addEventListener(evt, (e) => {
+            try {
+              const payload = JSON.parse(e.data);
+              const msg = payload.message || payload.summary || payload.action || payload.thought || payload.goal || payload.error || JSON.stringify(payload);
+              const kind = evt === 'error' ? 'error' : (evt === 'session_ended' ? 'ok' : '');
+              addLog(evt, msg, kind);
+              if (evt === 'session_started' || evt === 'session_ended') refreshStatus();
+            } catch {
+              addLog(evt, e.data);
+            }
+          });
+        });
+        eventSource.onmessage = (e) => {
+          try {
+            const payload = JSON.parse(e.data);
+            if (payload.message) addLog('Evento', payload.message);
+          } catch {}
+        };
+      } catch {}
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[c]);
+    }
+
+    function refreshAll() {
+      refreshStatus();
+      refreshDevices();
+    }
+
+    refreshAll();
+    connectEventStream();
+    setInterval(refreshStatus, 5000);
+  </script>
+</body>
+</html>

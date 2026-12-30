@@ -100,6 +100,7 @@ class Settings(BaseSettings):
     ANTHROPIC_API_KEY: SecretStr | None = None
     XAI_API_KEY: SecretStr | None = None
     OPEN_ROUTER_API_KEY: SecretStr | None = None
+    OPENROUTER_API_KEY: SecretStr | None = None
 
     # Google Cloud Vision OCR Authentication
     OCR_API_KEY: SecretStr | None = None
@@ -164,6 +165,7 @@ class Settings(BaseSettings):
             "ANTHROPIC_API_KEY",
             "XAI_API_KEY",
             "OPEN_ROUTER_API_KEY",
+            "OPENROUTER_API_KEY",
             "OCR_API_KEY",
             "VISION_API_KEY",
             "API_KEY",
@@ -177,6 +179,10 @@ class Settings(BaseSettings):
                 self.GOOGLE_API_KEY = self.GEMINI_API_KEY
             elif self.GCP_API_KEY:
                 self.GOOGLE_API_KEY = self.GCP_API_KEY
+
+        # Fallback for standard OPENROUTER_API_KEY env var spelling
+        if not self.OPEN_ROUTER_API_KEY and self.OPENROUTER_API_KEY:
+            self.OPEN_ROUTER_API_KEY = self.OPENROUTER_API_KEY
 
         # Fallback for OCR & Vision API keys
         if not self.OCR_API_KEY and self.VISION_API_KEY:

@@ -1,0 +1,51 @@
+# Lean ARM64 / Tablet runtime requirements for ARTEMIS (Redmi / Xiaomi Pad 7)
+# Derived from pyproject.toml:
+# - Uses opencv-python-headless (prebuilt aarch64 wheels, no X11/Qt GUI libs)
+# - Omits unused heavy desktop dependencies (scipy, matplotlib, posthog, vertexai, imageio-ffmpeg)
+
+# Orchestration & Framework
+langgraph>=1.0.2,<2.0.0
+langchain>=1.0.0
+langchain-core>=1.0.0
+langchain-community>=0.4.1
+langchain-mcp-adapters>=0.2.0
+mcp>=1.26.0
+
+# LLM Providers & GenAI SDKs
+google-genai>=2.22.0
+langchain-google-genai>=4.0.0
+langchain-openai>=1.0.0
+langchain-anthropic>=1.5.4
+
+# Configuration, Models & Validation
+pydantic>=2.7.0
+pydantic-settings>=2.10.1
+python-dotenv>=1.0.1
+jinja2>=3.1.5
+typing-extensions>=4.12.0
+
+# Android Automation & Device Subsystem
+adbutils>=2.12.0
+uiautomator2>=3.5.0
+
+# CLI & Terminal UI
+typer>=0.12.0
+rich>=13.7.0
+colorama>=0.4.6
+
+# Web, API & Networking
+fastapi>=0.111.0
+uvicorn[standard]>=0.30.1
+httpx>=0.28.1
+requests>=2.31.0
+websockets>=12.0
+
+# Image & Multimodal Perception (headless ARM64-friendly)
+pillow>=10.0.0
+opencv-python-headless>=4.9.0.80
+numpy>=1.26.0
+
+# System & Runtime
+psutil>=5.9.0
+jupyter-client>=8.6.0
+ipykernel>=6.29.0

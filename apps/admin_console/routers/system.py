@@ -144,6 +144,28 @@ async def heal_adb_keys():
     }
 
 
+class PairAdbRequest(BaseModel):
+    """Payload to pair with an Android 11+ device over Wi-Fi."""
+
+    host: str = Field(description="IP address (or IP:port) of Android device")
+    port: int = Field(default=37000, ge=1, le=65535, description="Wireless pairing port")
+    pairing_code: str = Field(description="6-digit Wi-Fi pairing code shown on device")
+
+
+@router.post("/adb/pair")
+async def pair_wireless_adb(request: PairAdbRequest):
+    """Pair with a device over Wi-Fi (Android 11+ Wireless Debugging) and return updated readiness."""
+    pair_result = await readiness_engine.pair_wireless_adb(
+        request.host, request.port, request.pairing_code
+    )
+    readiness_engine.invalidate_cache()
+    updated_report = await readiness_engine.run_all(force_refresh=True)
+    return {
+        "pair_result": pair_result,
+        "report": updated_report,
+    }
+
+
 class ConnectAdbRequest(BaseModel):
     """Payload to connect to an Android device over Wi-Fi."""
 

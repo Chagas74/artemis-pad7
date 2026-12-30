@@ -17,7 +17,9 @@
 import asyncio
 import base64
 from io import BytesIO
+import os
 from pathlib import Path
+import shutil
 from typing import Any, Literal
 
 from adbutils import AdbClient, AdbDevice
@@ -437,13 +439,23 @@ class AndroidAdbDriver(BaseDeviceDriver):
 
     async def start_video_recording(self, output_dir: Path | None = None) -> None:
         """Starts screen recording via scrcpy in background."""
+        if os.environ.get("ARTEMIS_DISABLE_SCRCPY", "").strip().lower() in {"1", "true", "yes"}:
+            logger.debug("Skipping scrcpy video recording (ARTEMIS_DISABLE_SCRCPY is enabled).")
+            self._scrcpy_process = None
+            return
+
+        scrcpy_bin = find_scrcpy()
+        if not shutil.which(scrcpy_bin) and not Path(scrcpy_bin).is_file():
+            logger.info("scrcpy not installed; continuing without background video recording.")
+            self._scrcpy_process = None
+            return
+
         out_dir = output_dir or get_temp_dir("recordings")
         out_dir.mkdir(parents=True, exist_ok=True)
         self._recording_mkv_path = out_dir / "recording.mkv"
         self._recording_output_path = out_dir / "recording.mp4"
         logger.info(f"Starting scrcpy video recording to {self._recording_mkv_path}...")
         try:
-            scrcpy_bin = find_scrcpy()
             cmd = build_scrcpy_record_command(
                 scrcpy_bin,
                 self.device_id,

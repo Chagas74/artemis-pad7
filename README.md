@@ -7,6 +7,7 @@
 </p>
 
 <p align="center">
+  <a href="./tablet/GUIA_PAD7.md"><b>📱 Guia Redmi / Xiaomi Pad 7 (PT-BR)</b></a> •
   <a href="./README.md"><b>English</b></a> •
   <a href="./README_CN.md">中文文档</a> •
   <a href="#workflow-showcase">Workflow Showcase</a> •
@@ -15,6 +16,13 @@
   <a href="#benchmarks">Benchmarks</a> •
   <a href="https://discord.gg/wF2FN4WHGY">Discord Community</a>
 </p>
+
+> **📱 Edição Adaptada para Redmi / Xiaomi Pad 7 (Termux + Ubuntu ARM64 — Sem PC):**
+> - Instalação em 1 comando no Termux:
+>   ```bash
+>   curl -fsSL https://raw.githubusercontent.com/Chagas74/artemis-pad7/main/tablet/install-termux.sh | bash
+>   ```
+> - Inclui **Painel Web leve para toque** (`/tablet`, sem precisar compilar Angular/Node), **Pareamento Wi-Fi ADB (`adb pair`) integrado**, modo sem `scrcpy`, suporte a **Gemini** e **OpenRouter**, e **[Guia Passo a Passo Completo para HyperOS](./tablet/GUIA_PAD7.md)**.
 
 <p align="center">
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/Python-3.12+-3776AB.svg?logo=python&logoColor=white" alt="Python 3.12+"></a>

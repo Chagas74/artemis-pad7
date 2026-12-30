@@ -1,0 +1,117 @@
+{
+  // ==============================================================================
+  // ARTEMIS Pad 7 — Configuração Pronta para OpenRouter
+  // ==============================================================================
+  // Como usar:
+  //   1. Configure OPEN_ROUTER_API_KEY (ou OPENROUTER_API_KEY) no arquivo .env
+  //      ou pela aba "Configuração" do Painel Tablet (http://127.0.0.1:8000).
+  //   2. Copie este arquivo para substituir config/artemis.jsonc:
+  //        cp tablet/config-openrouter.jsonc config/artemis.jsonc
+  //
+  // Observação: para máxima precisão de coordenadas espaciais no modo Explorer Flash,
+  // uma GEMINI_API_KEY direta continua sendo a opção recomendada pelo ARTEMIS.
+  // Este perfil usa OpenRouter com Gemini 2.5 Flash e Explorer em modo "pro" (multi-turn).
+  // ==============================================================================
+
+  "default": {
+    "provider": "openrouter",
+    "model": "google/gemini-2.5-flash",
+    "thinking_level": "medium",
+    "fallback": {
+      "provider": "openrouter",
+      "model": "openai/gpt-4o-mini"
+    }
+  },
+
+  "presets": {
+    "openrouter-gemini": {
+      "provider": "openrouter",
+      "model": "google/gemini-2.5-flash",
+      "fallback": { "provider": "openrouter", "model": "openai/gpt-4o-mini" }
+    },
+    "openrouter-claude": {
+      "provider": "openrouter",
+      "model": "anthropic/claude-sonnet-4",
+      "fallback": { "provider": "openrouter", "model": "google/gemini-2.5-flash" }
+    },
+    "openrouter-gpt4o": {
+      "provider": "openrouter",
+      "model": "openai/gpt-4o",
+      "fallback": { "provider": "openrouter", "model": "google/gemini-2.5-flash" }
+    }
+  },
+
+  "nodes": {
+    "planner": {
+      "thinking_level": "high"
+    },
+    "operator": {
+      "thinking_level": "medium",
+      "include_thoughts": true
+    },
+    "video_analyzer": {},
+    "object_detector": {
+      "provider": "openrouter",
+      "model": "google/gemini-2.5-flash",
+      "fallback": {
+        "provider": "openrouter",
+        "model": "openai/gpt-4o"
+      }
+    },
+    "explorer": {
+      "thinking_level": "medium"
+    },
+    "summarizer": {},
+    "hopper": {
+      "provider": "openrouter",
+      "model": "google/gemini-2.5-flash-lite",
+      "fallback": {
+        "provider": "openrouter",
+        "model": "google/gemini-2.5-flash"
+      }
+    },
+    "outputter": {},
+    "log_analyzer": {},
+    "diagnoser_expert": {},
+    "planner_avatar": {},
+    "history_analyzer_expert": {},
+    "checker": {
+      "thinking_level": "medium",
+      "include_thoughts": true
+    }
+  },
+
+  "agent": {
+    "flash": {
+      "max_turns": 0,
+      "explorer_mode": "pro",
+      "step_summarizer": {
+        "enabled": true,
+        "provider": "openrouter",
+        "model": "google/gemini-2.5-flash-lite",
+        "prune_history_xml": true
+      }
+    },
+    "pro": {
+      "explorer": {
+        "mode": "pro"
+      },
+      "video_analyzer": {
+        "enabled": false,
+        "enable_ledger": false
+      }
+    },
+    "memory": {
+      "chunking": {
+        "model": "google/gemini-2.5-flash"
+      }
+    },
+    "video_analyzer": {
+      "enabled": false,
+      "enable_ledger": false
+    },
+    "explorer": {
+      "default_version": "pro"
+    }
+  }
+}
