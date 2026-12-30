@@ -84,27 +84,62 @@ has_key() {
     grep -Eq "^(GEMINI_API_KEY|GOOGLE_API_KEY|OPEN_ROUTER_API_KEY|OPENROUTER_API_KEY|OPENAI_API_KEY|ANTHROPIC_API_KEY)=.+" "${ROOT_DIR}/.env"
 }
 
-if [ "${SKIP_PROMPTS}" = false ] && [ -t 0 ] && ! has_key; then
+if [ "${SKIP_PROMPTS}" = false ] && ! has_key && [ -r /dev/tty ]; then
     echo ""
     echo -e "${BOLD}${YELLOW}Configuração rápida de chave de IA (opcional — você também pode configurar depois pelo painel web):${NC}"
     echo "  1) Google Gemini (GEMINI_API_KEY) — Recomendado para melhor precisão espacial"
-    echo "  2) OpenRouter (OPEN_ROUTER_API_KEY)"
+    echo "  2) OpenRouter (OPEN_ROUTER_API_KEY) — Ativa automaticamente o perfil OpenRouter"
     echo "  3) Pular por enquanto (configurar depois no navegador)"
-    read -r -p "Escolha [1/2/3]: " key_choice || key_choice="3"
+    read -r -p "Escolha [1/2/3]: " key_choice </dev/tty || key_choice="3"
     case "${key_choice}" in
         1)
-            read -r -p "Cole sua GEMINI_API_KEY: " user_key
+            read -r -p "Cole sua GEMINI_API_KEY: " user_key </dev/tty || user_key=""
             if [ -n "${user_key}" ]; then
-                sed -i "s|^GEMINI_API_KEY=.*|GEMINI_API_KEY=${user_key}|" "${ROOT_DIR}/.env"
+                python3 - "${ROOT_DIR}/.env" "GEMINI_API_KEY" "${user_key}" <<'PYEOF'
+import sys
+from pathlib import Path
+p, k, v = Path(sys.argv[1]), sys.argv[2], sys.argv[3].strip()
+lines = p.read_text(encoding="utf-8").splitlines()
+out, replaced = [], False
+for line in lines:
+    if line.startswith(f"{k}="):
+        out.append(f"{k}={v}")
+        replaced = True
+    else:
+        out.append(line)
+if not replaced:
+    out.append(f"{k}={v}")
+p.write_text("\n".join(out) + "\n", encoding="utf-8")
+PYEOF
                 echo -e "${GREEN}✔ GEMINI_API_KEY salva em .env!${NC}"
             fi
             ;;
         2)
-            read -r -p "Cole sua OPEN_ROUTER_API_KEY: " user_key
+            read -r -p "Cole sua OPEN_ROUTER_API_KEY: " user_key </dev/tty || user_key=""
             if [ -n "${user_key}" ]; then
-                sed -i "s|^OPEN_ROUTER_API_KEY=.*|OPEN_ROUTER_API_KEY=${user_key}|" "${ROOT_DIR}/.env"
-                echo -e "${GREEN}✔ OPEN_ROUTER_API_KEY salva em .env!${NC}"
-                echo -e "${YELLOW}Dica: Para usar OpenRouter como provedor padrão, copie tablet/config-openrouter.jsonc para config/artemis.jsonc.${NC}"
+                python3 - "${ROOT_DIR}/.env" "OPEN_ROUTER_API_KEY" "${user_key}" <<'PYEOF'
+import sys
+from pathlib import Path
+p, k, v = Path(sys.argv[1]), sys.argv[2], sys.argv[3].strip()
+lines = p.read_text(encoding="utf-8").splitlines()
+out, replaced = [], False
+for line in lines:
+    if line.startswith(f"{k}="):
+        out.append(f"{k}={v}")
+        replaced = True
+    else:
+        out.append(line)
+if not replaced:
+    out.append(f"{k}={v}")
+p.write_text("\n".join(out) + "\n", encoding="utf-8")
+PYEOF
+                if [ -f "${ROOT_DIR}/tablet/config-openrouter.jsonc" ]; then
+                    [ -f "${ROOT_DIR}/config/artemis.google.jsonc.bak" ] || cp "${ROOT_DIR}/config/artemis.jsonc" "${ROOT_DIR}/config/artemis.google.jsonc.bak"
+                    cp "${ROOT_DIR}/tablet/config-openrouter.jsonc" "${ROOT_DIR}/config/artemis.jsonc"
+                    echo -e "${GREEN}✔ OPEN_ROUTER_API_KEY salva em .env e perfil OpenRouter ativado automaticamente!${NC}"
+                else
+                    echo -e "${GREEN}✔ OPEN_ROUTER_API_KEY salva em .env!${NC}"
+                fi
             fi
             ;;
         *)
