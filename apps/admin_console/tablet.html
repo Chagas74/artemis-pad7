@@ -490,51 +490,88 @@
     <!-- ABA 2: WI-FI ADB -->
     <section id="tab-wifi" class="panel">
       <div class="tip-box">
-        <strong>Dica para Xiaomi / Redmi Pad 7 (HyperOS):</strong><br />
-        Se for controlar o <strong>próprio tablet</strong>, abra <em>Configurações &gt; Configurações adicionais &gt; Opções do desenvolvedor &gt; Depuração por Wi-Fi</em> em <strong>Tela Dividida</strong> junto com este navegador! Assim o código de 6 dígitos não cancela enquanto você digita aqui.<br />
-        Lembre também de ativar <strong>Depuração USB (Configurações de segurança)</strong> para liberar cliques automáticos.
+        <strong>Sem precisar digitar IP nem porta!</strong><br />
+        • Para controlar <strong>seu celular</strong> pelo Pad 7: use o <strong>QR Code</strong> abaixo (aponte a câmera do celular e pronto!).<br />
+        • Para controlar <strong>o próprio Pad 7</strong>: abra <em>Depuração por Wi-Fi &gt; Parear dispositivo com código de pareamento</em> em <strong>Tela Dividida</strong> e digite só os <strong>6 números</strong> (não é a senha do roteador Wi-Fi!).
       </div>
 
       <div class="grid-2">
+        <!-- CARD QR CODE -->
         <div class="card">
-          <h2>1. Parear (1ª vez — 6 dígitos)</h2>
-          <p class="hint">Toque em <em>Parear dispositivo com código de pareamento</em> e digite os dados abaixo:</p>
-          <label for="pair-host">IP ou IP:Porta de Pareamento</label>
-          <input id="pair-host" placeholder="Ex.: 192.168.1.50:37421 ou 192.168.1.50" />
-          <label for="pair-port">Porta de Pareamento (se não colocou acima)</label>
-          <input id="pair-port" type="number" placeholder="Ex.: 37421" />
-          <label for="pair-code">Código de Pareamento (6 dígitos)</label>
-          <input id="pair-code" inputmode="numeric" placeholder="Ex.: 482910" />
-          <div style="margin-top: 14px;">
-            <button class="btn btn-primary" style="width:100%;" id="btn-pair" onclick="pairWifiAdb()">🔗 Parear Dispositivo</button>
+          <h2>📸 Parear Celular por QR Code</h2>
+          <p class="hint">
+            No celular Android: <em>Opções do desenvolvedor &gt; Depuração por Wi-Fi &gt; <strong>Parear dispositivo com código QR</strong></em>. Aponte a câmera para o QR abaixo — ele pareia e conecta <strong>automaticamente</strong>!
+          </p>
+          <div id="qr-container" style="display:none; text-align:center; margin: 12px 0;">
+            <div id="qr-svg-box" style="display:inline-block; width:220px; max-width:100%; background:#fff; padding:10px; border-radius:14px; box-shadow:0 8px 24px rgba(0,0,0,0.4);"></div>
+            <div id="qr-status-msg" style="margin-top:10px; font-size:13.5px; font-weight:700; color:var(--primary);">Aguardando leitura do QR Code...</div>
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <button class="btn btn-primary" id="btn-qr-start" onclick="startQrPairing()">📸 Gerar QR Code</button>
+            <button class="btn btn-secondary" id="btn-qr-cancel" onclick="cancelQrPairing()" style="display:none; flex:0.45;">Cancelar</button>
           </div>
         </div>
 
+        <!-- CARD 6 DIGITOS AUTOMATICO -->
         <div class="card">
-          <h2>2. Conectar (Porta principal)</h2>
-          <p class="hint">Após parear, volte 1 tela em <em>Depuração por Wi-Fi</em> e use o <strong>Endereço IP e porta</strong> principal (a porta muda!):</p>
-          <label for="conn-host">IP ou IP:Porta de Conexão</label>
-          <input id="conn-host" placeholder="Ex.: 192.168.1.50:41289 ou 192.168.1.50" />
-          <label for="conn-port">Porta de Conexão (se não colocou acima)</label>
-          <input id="conn-port" type="number" placeholder="Ex.: 41289" value="5555" />
-          <div style="margin-top: 14px;">
-            <button class="btn btn-primary" style="width:100%;" id="btn-conn" onclick="connectWifiAdb()">📡 Conectar via Wi-Fi</button>
+          <h2>⚡ Parear Só com 6 Dígitos (Pad 7)</h2>
+          <p class="hint">
+            ⚠️ <strong>NÃO é a senha do seu Wi-Fi!</strong> É o código de <strong>6 números</strong> exibido ao tocar em <em>Parear dispositivo com código de pareamento</em>. As portas são detectadas sozinhas!
+          </p>
+          <label for="auto-pair-code">Código de 6 números do Android</label>
+          <input id="auto-pair-code" inputmode="numeric" maxlength="10" placeholder="Ex.: 482910" style="font-size:20px; letter-spacing:0.18em; text-align:center; font-weight:700;" />
+          <div style="margin-top:12px;">
+            <button class="btn btn-primary" style="width:100%;" id="btn-auto-pair" onclick="autoPairWithCode()">⚡ Parear e Conectar Sozinho</button>
           </div>
+          <div id="auto-pair-msg" class="hint" style="margin-top:10px; margin-bottom:0;"></div>
         </div>
       </div>
 
+      <!-- CARD 1-TAP AUTO CONNECT + DISPOSITIVOS -->
       <div class="card">
         <h2>
-          <span>Dispositivos Conectados</span>
+          <span>🔄 Dispositivos Conectados</span>
           <div class="row" style="flex: 0 0 auto; gap: 6px;">
+            <button class="btn btn-primary btn-sm" id="btn-auto-conn" onclick="autoConnectWifi()">Detectar e Conectar</button>
             <button class="btn btn-secondary btn-sm" onclick="refreshDevices()">Atualizar</button>
             <button class="btn btn-secondary btn-sm" onclick="restartAdb()">Reiniciar ADB</button>
           </div>
         </h2>
+        <p class="hint">Já pareou antes e o Wi-Fi reconectou? Toque em <strong>Detectar e Conectar</strong> — ele encontra a nova porta sozinho!</p>
         <div id="devices-list">
           <p class="hint">Buscando dispositivos ADB...</p>
         </div>
       </div>
+
+      <!-- MODO MANUAL RECOLHIDO -->
+      <details id="manual-adb-box" class="card" style="cursor:pointer;">
+        <summary style="font-weight:700; font-size:14px; color:var(--muted);">⚙️ Modo Manual (IP e Porta — só se o seu roteador bloquear detecção automática)</summary>
+        <div class="grid-2" style="margin-top:14px; cursor:default;">
+          <div>
+            <h3 style="margin:0 0 6px; font-size:14px;">1. Parear Manual</h3>
+            <label for="pair-host">IP:Porta de Pareamento</label>
+            <input id="pair-host" placeholder="Ex.: 192.168.1.50:37421" />
+            <label for="pair-port">Porta (opcional se já colocou acima)</label>
+            <input id="pair-port" type="number" placeholder="Ex.: 37421" />
+            <label for="pair-code">Código de 6 números</label>
+            <input id="pair-code" inputmode="numeric" placeholder="Ex.: 482910" />
+            <div style="margin-top: 12px;">
+              <button class="btn btn-secondary" style="width:100%;" id="btn-pair" onclick="pairWifiAdb()">🔗 Parear Manual</button>
+            </div>
+          </div>
+
+          <div>
+            <h3 style="margin:0 0 6px; font-size:14px;">2. Conectar Manual</h3>
+            <label for="conn-host">IP:Porta Principal</label>
+            <input id="conn-host" placeholder="Ex.: 192.168.1.50:41289" />
+            <label for="conn-port">Porta (opcional se já colocou acima)</label>
+            <input id="conn-port" type="number" placeholder="Ex.: 41289" value="5555" />
+            <div style="margin-top: 12px;">
+              <button class="btn btn-secondary" style="width:100%;" id="btn-conn" onclick="connectWifiAdb()">📡 Conectar Manual</button>
+            </div>
+          </div>
+        </div>
+      </details>
     </section>
 
     <!-- ABA 3: CONFIGURAÇÃO -->
@@ -833,6 +870,160 @@
         refreshDevices();
       } catch (e) {
         showToast('Erro: ' + e.message);
+      }
+    }
+
+    let qrPollTimer = null;
+
+    function stopQrPolling() {
+      if (qrPollTimer) {
+        clearInterval(qrPollTimer);
+        qrPollTimer = null;
+      }
+    }
+
+    function renderQrState(st) {
+      const container = document.getElementById('qr-container');
+      const svgBox = document.getElementById('qr-svg-box');
+      const msgEl = document.getElementById('qr-status-msg');
+      const btnStart = document.getElementById('btn-qr-start');
+      const btnCancel = document.getElementById('btn-qr-cancel');
+
+      if (!st || st.status === 'idle') {
+        container.style.display = 'none';
+        btnCancel.style.display = 'none';
+        btnStart.textContent = '📸 Gerar QR Code';
+        btnStart.disabled = false;
+        stopQrPolling();
+        return;
+      }
+
+      container.style.display = 'block';
+      if (st.qr_svg) svgBox.innerHTML = st.qr_svg;
+
+      const suffix = st.status === 'waiting' && st.seconds_left > 0 ? ` (${st.seconds_left}s)` : '';
+      msgEl.textContent = (st.message || st.status) + suffix;
+
+      if (st.status === 'connected') {
+        msgEl.style.color = 'var(--ok)';
+        btnCancel.style.display = 'none';
+        btnStart.textContent = '📸 Gerar Novo QR';
+        btnStart.disabled = false;
+        stopQrPolling();
+        showToast('✔ Aparelho pareado e conectado por QR Code!');
+        addLog('QR Wi-Fi ADB', st.message || 'Conectado automaticamente!', 'ok');
+        refreshDevices();
+        setTimeout(() => switchTab('run'), 1400);
+      } else if (st.status === 'failed' || st.status === 'expired') {
+        msgEl.style.color = 'var(--danger)';
+        btnCancel.style.display = 'none';
+        btnStart.textContent = '📸 Tentar Novo QR';
+        btnStart.disabled = false;
+        stopQrPolling();
+      } else {
+        msgEl.style.color = 'var(--primary)';
+        btnCancel.style.display = 'inline-flex';
+        btnStart.textContent = '🔄 Gerar Outro QR';
+        btnStart.disabled = false;
+      }
+    }
+
+    async function startQrPairing() {
+      const btn = document.getElementById('btn-qr-start');
+      btn.disabled = true;
+      btn.textContent = 'Gerando QR...';
+      try {
+        const st = await apiFetch('/api/system/adb/qr/start', { method: 'POST' });
+        renderQrState(st);
+        stopQrPolling();
+        qrPollTimer = setInterval(pollQrStatus, 1200);
+      } catch (e) {
+        btn.disabled = false;
+        btn.textContent = '📸 Gerar QR Code';
+        showToast('Erro ao gerar QR: ' + e.message);
+      }
+    }
+
+    async function pollQrStatus() {
+      try {
+        const st = await apiFetch('/api/system/adb/qr/status');
+        renderQrState(st);
+      } catch {}
+    }
+
+    async function cancelQrPairing() {
+      stopQrPolling();
+      try {
+        const st = await apiFetch('/api/system/adb/qr/cancel', { method: 'POST' });
+        renderQrState(st);
+      } catch {}
+    }
+
+    async function autoPairWithCode() {
+      const input = document.getElementById('auto-pair-code');
+      const msgEl = document.getElementById('auto-pair-msg');
+      const btn = document.getElementById('btn-auto-pair');
+      const pairing_code = (input.value || '').trim();
+      if (!pairing_code) {
+        showToast('Digite o código de 6 números do Android.');
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Detectando portas e pareando...';
+      msgEl.style.color = 'var(--primary)';
+      msgEl.textContent = 'Buscando porta de pareamento na rede automaticamente...';
+      try {
+        const res = await apiFetch('/api/system/adb/auto-pair', {
+          method: 'POST',
+          body: JSON.stringify({ pairing_code }),
+        });
+        const r = res.pair_result || {};
+        msgEl.textContent = r.message || '';
+        if (r.success) {
+          msgEl.style.color = 'var(--ok)';
+          input.value = '';
+          showToast('✔ ' + (r.message || 'Pareado e conectado!'));
+          addLog('Auto-Pair Wi-Fi', r.message || 'Pareado e conectado!', 'ok');
+          refreshDevices();
+          if (r.connected_serial) {
+            setTimeout(() => switchTab('run'), 1200);
+          }
+        } else {
+          msgEl.style.color = 'var(--danger)';
+          showToast('✘ ' + (r.message || 'Não foi possível parear'));
+          if (r.needs_manual) {
+            document.getElementById('manual-adb-box').open = true;
+          }
+        }
+      } catch (e) {
+        msgEl.style.color = 'var(--danger)';
+        msgEl.textContent = 'Erro: ' + e.message;
+        showToast('Erro: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '⚡ Parear e Conectar Sozinho';
+      }
+    }
+
+    async function autoConnectWifi() {
+      const btn = document.getElementById('btn-auto-conn');
+      btn.disabled = true;
+      btn.textContent = 'Detectando...';
+      try {
+        const res = await apiFetch('/api/system/adb/auto-connect', { method: 'POST' });
+        const r = res.connect_result || {};
+        if (r.success) {
+          showToast('✔ ' + (r.message || 'Conectado automaticamente!'));
+          addLog('Auto-Connect Wi-Fi', r.message || 'Conectado!', 'ok');
+        } else {
+          showToast('⚠ ' + (r.message || 'Nenhum aparelho detectado'));
+        }
+        refreshDevices();
+      } catch (e) {
+        showToast('Erro: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Detectar e Conectar';
       }
     }
 

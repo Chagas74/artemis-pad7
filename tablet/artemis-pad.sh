@@ -44,9 +44,10 @@ source "${ROOT_DIR}/.venv/bin/activate"
 
 export ARTEMIS_UI_MODE="tablet"
 export ARTEMIS_DISABLE_SCRCPY="true"
+export ADB_MDNS_OPENSCREEN="1"
 export PYTHONUNBUFFERED="1"
 
-# Inicia o servidor ADB local silenciosamente se ainda não estiver ativo
+# Inicia o servidor ADB local silenciosamente com mDNS OpenScreen ativo
 if command -v adb >/dev/null 2>&1; then
     adb start-server >/dev/null 2>&1 || true
 fi

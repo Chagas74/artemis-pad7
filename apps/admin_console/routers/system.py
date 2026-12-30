@@ -185,6 +185,72 @@ async def connect_wireless_adb(request: ConnectAdbRequest):
     }
 
 
+@router.get("/adb/mdns")
+async def list_mdns_wireless_adb():
+    """List Android 11+ Wireless ADB pairing and connect endpoints discovered via mDNS."""
+    from artemis.core.diagnostics.wireless_adb import discover_mdns_services
+
+    return await discover_mdns_services()
+
+
+@router.post("/adb/auto-connect")
+async def auto_connect_wireless_adb():
+    """Auto-discover already-paired Android devices via mDNS and connect without manual ports."""
+    from artemis.core.diagnostics.wireless_adb import auto_connect_paired_devices
+
+    result = await auto_connect_paired_devices()
+    readiness_engine.invalidate_cache()
+    updated_report = await readiness_engine.run_all(force_refresh=True)
+    return {
+        "connect_result": result,
+        "report": updated_report,
+    }
+
+
+class AutoPairAdbRequest(BaseModel):
+    """Payload to auto-pair using only the 6-digit Android Wireless Debugging code."""
+
+    pairing_code: str = Field(description="6-digit Android Wireless Debugging pairing code")
+
+
+@router.post("/adb/auto-pair")
+async def auto_pair_wireless_adb(request: AutoPairAdbRequest):
+    """Auto-discover pairing/connect ports via mDNS, pair with 6-digit code, and connect."""
+    from artemis.core.diagnostics.wireless_adb import auto_pair_with_code
+
+    result = await auto_pair_with_code(request.pairing_code)
+    readiness_engine.invalidate_cache()
+    updated_report = await readiness_engine.run_all(force_refresh=True)
+    return {
+        "pair_result": result,
+        "report": updated_report,
+    }
+
+
+@router.post("/adb/qr/start")
+async def start_qr_wireless_adb():
+    """Start an Android 11+ Wireless Debugging QR code pairing & auto-connect session."""
+    from artemis.core.diagnostics.wireless_adb import qr_pairing_manager
+
+    return await qr_pairing_manager.start()
+
+
+@router.get("/adb/qr/status")
+async def status_qr_wireless_adb():
+    """Get live status of the active QR code pairing session."""
+    from artemis.core.diagnostics.wireless_adb import qr_pairing_manager
+
+    return qr_pairing_manager.get_status()
+
+
+@router.post("/adb/qr/cancel")
+async def cancel_qr_wireless_adb():
+    """Cancel the active QR code pairing session."""
+    from artemis.core.diagnostics.wireless_adb import qr_pairing_manager
+
+    return qr_pairing_manager.cancel()
+
+
 class ConnectAdbServerRequest(BaseModel):
     """Payload to select an ADB server endpoint accessible from this computer."""
 
