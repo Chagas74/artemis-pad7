@@ -116,12 +116,19 @@ set -e
 exec proot-distro login ubuntu -- bash -lc 'cd ${UBUNTU_DIR} && git pull --ff-only && bash tablet/setup-ubuntu.sh --skip-prompts'
 EOF
 
+cat > "${PREFIX}/bin/artemis-key" <<EOF
+#!/data/data/com.termux/files/usr/bin/bash
+set -e
+exec proot-distro login ubuntu -- bash -lc 'cd ${UBUNTU_DIR} && exec bash tablet/set-key.sh'
+EOF
+
 chmod +x \
     "${PREFIX}/bin/artemis-pad" \
     "${PREFIX}/bin/artemis-wifi" \
     "${PREFIX}/bin/artemis-run" \
     "${PREFIX}/bin/artemis-shell" \
-    "${PREFIX}/bin/artemis-update"
+    "${PREFIX}/bin/artemis-update" \
+    "${PREFIX}/bin/artemis-key"
 
 echo -e "\n${BOLD}${GREEN}==========================================================${NC}"
 echo -e "${BOLD}${GREEN}   ✔ ARTEMIS Pad 7 instalado com sucesso!${NC}"
@@ -130,6 +137,7 @@ echo ""
 echo -e "Comandos prontos direto no Termux:"
 echo -e "  ${CYAN}artemis-pad${NC}     → Abre o Painel Web para Tablet em ${BOLD}http://127.0.0.1:8000${NC}"
 echo -e "  ${CYAN}artemis-wifi${NC}    → Assistente para parear/conectar via Depuração por Wi-Fi"
+echo -e "  ${CYAN}artemis-key${NC}     → Trocar, apagar ou testar sua chave de IA (OpenRouter/Gemini)"
 echo -e "  ${CYAN}artemis-run${NC}     → Executa uma tarefa direta pelo terminal"
 echo -e "  ${CYAN}artemis-update${NC}  → Atualiza o ARTEMIS Pad 7 pelo GitHub"
 echo -e "  ${CYAN}artemis-shell${NC}   → Abre o shell Ubuntu na pasta do projeto"

@@ -562,6 +562,7 @@
         <div class="row" style="margin-top: 14px;">
           <button class="btn btn-secondary" onclick="testCredential()">Testar Chave</button>
           <button class="btn btn-primary" onclick="saveCredential()">Salvar no Tablet (.env)</button>
+          <button class="btn btn-danger" onclick="clearCredential()" style="flex: 0.6;">Apagar Chave</button>
         </div>
       </div>
 
@@ -925,6 +926,23 @@
         });
         document.getElementById('cred-key').value = '';
         showToast('✔ Chave salva no .env do tablet!');
+        loadCredentials();
+        loadReadiness(true);
+      } catch (e) {
+        showToast('✘ ' + e.message);
+      }
+    }
+
+    async function clearCredential() {
+      const provider = document.getElementById('cred-provider').value;
+      try {
+        showToast('Apagando chave antiga...');
+        await apiFetch('/api/system/credentials', {
+          method: 'POST',
+          body: JSON.stringify({ provider, api_key: '', persist_to_env: true }),
+        });
+        document.getElementById('cred-key').value = '';
+        showToast(`✔ Chave de ${provider} apagada! Agora cole a nova chave.`);
         loadCredentials();
         loadReadiness(true);
       } catch (e) {
