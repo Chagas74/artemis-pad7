@@ -57,9 +57,47 @@ __all__ = [
 ]
 
 
+def _detect_fallback_provider_defaults() -> tuple[str, str, str, str] | None:
+    """When no Google API key is configured, return (provider, main_model, lite_model, fallback_model)."""
+    from artemis.config.settings import settings
+
+    if settings.get_api_key("google"):
+        return None
+    if settings.get_api_key("openrouter"):
+        return (
+            "openrouter",
+            "google/gemini-2.5-flash",
+            "google/gemini-2.5-flash-lite",
+            "openai/gpt-4o-mini",
+        )
+    if settings.get_api_key("openai"):
+        return ("openai", "gpt-4o", "gpt-4o-mini", "gpt-4o-mini")
+    if settings.get_api_key("anthropic"):
+        return (
+            "anthropic",
+            "claude-3-5-sonnet-latest",
+            "claude-3-5-haiku-latest",
+            "claude-3-5-haiku-latest",
+        )
+    return None
+
+
 def lightweight_judge_default() -> "LLMWithFallback":
     """Factory default for the lightweight judge nodes (pixel safety net and
     planner validation): a flash-lite model at temperature 0."""
+    alt = _detect_fallback_provider_defaults()
+    if alt:
+        provider, _main_m, lite_m, fb_m = alt
+        return LLMWithFallback(
+            provider=provider,
+            model=lite_m,
+            temperature=0.0,
+            fallback=LLM(
+                provider=provider,
+                model=fb_m,
+                temperature=0.0,
+            ),
+        )
     return LLMWithFallback(
         provider="google",
         model="gemini-3.5-flash-lite",
@@ -135,19 +173,39 @@ def _expand_default_into_nodes(config_dict: dict) -> dict:
     if "planner" in config_dict and "utils" in config_dict:
         return config_dict
 
-    default_model_cfg = config_dict.get(
-        "default",
-        {
-            "provider": "google",
-            "model": "gemini-3.8-flash",
-            "fallback": {
+    default_model_cfg = dict(
+        config_dict.get(
+            "default",
+            {
                 "provider": "google",
-                "model": "gemini-3.7-flash",
+                "model": "gemini-3.8-flash",
+                "fallback": {
+                    "provider": "google",
+                    "model": "gemini-3.7-flash",
+                },
             },
-        },
+        )
     )
 
     nodes_override = config_dict.get("nodes", {})
+
+    # If the config targets Google but only an alternative key (e.g. OpenRouter) is
+    # configured, rewrite Google-bound nodes cleanly so tasks work out of the box.
+    auto_alt = (
+        _detect_fallback_provider_defaults()
+        if str(default_model_cfg.get("provider", "google")).lower() in ("google", "gemini")
+        else None
+    )
+    if auto_alt:
+        alt_provider, alt_main, alt_lite, alt_fb = auto_alt
+        logger.info(
+            "No Google API key configured; routing default LLM nodes automatically via %s (%s).",
+            alt_provider,
+            alt_main,
+        )
+        default_model_cfg["provider"] = alt_provider
+        default_model_cfg["model"] = alt_main
+        default_model_cfg["fallback"] = {"provider": alt_provider, "model": alt_fb}
 
     all_agent_nodes = [
         "planner",
@@ -171,6 +229,21 @@ def _expand_default_into_nodes(config_dict: dict) -> dict:
         "object_detector",
     ]
 
+    def _sanitize_node_for_alt(node_name: str, cfg: dict[str, Any]) -> dict[str, Any]:
+        if not auto_alt:
+            return cfg
+        alt_provider, alt_main, alt_lite, alt_fb = auto_alt
+        p = str(cfg.get("provider", "")).lower()
+        if p in ("", "google", "gemini") or (
+            isinstance(cfg.get("model"), str)
+            and "/" not in cfg["model"]
+            and "gemini" in cfg["model"].lower()
+        ):
+            cfg["provider"] = alt_provider
+            cfg["model"] = alt_lite if node_name == "hopper" else alt_main
+            cfg["fallback"] = {"provider": alt_provider, "model": alt_fb}
+        return cfg
+
     result: dict[str, Any] = {}
     for node in all_agent_nodes:
         node_cfg = dict(default_model_cfg)
@@ -180,7 +253,7 @@ def _expand_default_into_nodes(config_dict: dict) -> dict:
                     node_cfg[k] = {**node_cfg[k], **v}
                 else:
                     node_cfg[k] = v
-        result[node] = node_cfg
+        result[node] = _sanitize_node_for_alt(node, node_cfg)
 
     utils_dict: dict[str, Any] = {}
     for util in all_utils_nodes:
@@ -191,7 +264,7 @@ def _expand_default_into_nodes(config_dict: dict) -> dict:
                     util_cfg[k] = {**util_cfg[k], **v}
                 else:
                     util_cfg[k] = v
-        utils_dict[util] = util_cfg
+        utils_dict[util] = _sanitize_node_for_alt(util, util_cfg)
     result["utils"] = utils_dict
 
     return result

@@ -161,14 +161,17 @@ class VisualStepSummarizer(StepMemoryService):
             flush_timeout_s=flush_timeout_s,
         )
 
-        # Initialize lightweight VLM: prioritize explicit model_name
+        # Initialize lightweight VLM: respect configured non-Google providers (e.g. OpenRouter)
+        from artemis.config import settings as _artemis_settings
+
         target_model = model_name or "gemini-2.5-flash-lite"
         self._model_name = target_model
+        use_direct_google = bool(model_name and _artemis_settings.get_api_key("google"))
         try:
-            if model_name:
+            if use_direct_google:
                 self._llm = get_google_llm(model_name=target_model, temperature=0.0)
             else:
-                self._llm = get_llm(ctx, name="summarizer", is_utils=True)
+                self._llm = get_llm(ctx, name="summarizer")
         except Exception:
             self._llm = get_google_llm(model_name=target_model, temperature=0.0)
         try:

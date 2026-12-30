@@ -880,15 +880,36 @@ def get_google_llm(
     include_thoughts: bool | None = None,
     enable_grounding: bool = False,
 ) -> BaseChatModel:
+    from artemis.config import settings
+
+    provider = ModelProvider.GOOGLE
+    effective_model = model_name
+
+    if not settings.get_api_key("google"):
+        if settings.get_api_key("openrouter"):
+            provider = ModelProvider.OPENROUTER
+            if "/" not in effective_model:
+                effective_model = (
+                    "google/gemini-2.5-flash-lite"
+                    if "lite" in effective_model.lower()
+                    else "google/gemini-2.5-flash"
+                )
+        elif settings.get_api_key("openai"):
+            provider = ModelProvider.OPENAI
+            effective_model = "gpt-4o-mini" if "lite" in effective_model.lower() else "gpt-4o"
+        elif settings.get_api_key("anthropic"):
+            provider = ModelProvider.ANTHROPIC
+            effective_model = "claude-3-5-sonnet-latest"
+
     ep = ModelEndpoint(
-        provider=ModelProvider.GOOGLE,
-        model_name=model_name,
+        provider=provider,
+        model_name=effective_model,
         temperature=temperature or 0.0,
         timeout_seconds=timeout or 60.0,
-        thinking_budget=thinking_budget,
-        thinking_level=thinking_level,
-        include_thoughts=include_thoughts,
-        enable_grounding=enable_grounding,
+        thinking_budget=thinking_budget if provider == ModelProvider.GOOGLE else None,
+        thinking_level=thinking_level if provider == ModelProvider.GOOGLE else None,
+        include_thoughts=include_thoughts if provider == ModelProvider.GOOGLE else None,
+        enable_grounding=enable_grounding if provider == ModelProvider.GOOGLE else False,
     )
     return ModelFactory.create_model(ep)
 

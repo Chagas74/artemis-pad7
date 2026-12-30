@@ -374,6 +374,20 @@ async def update_credentials(request: UpdateCredentialsRequest):
 
         settings.set_api_key(provider, key, persist_to_env=request.persist_to_env)
 
+        # Keep config/artemis.jsonc aligned when switching to OpenRouter via Tablet UI
+        if provider == "openrouter" and key and not settings.get_api_key("google"):
+            from pathlib import Path
+            import shutil
+            from artemis.config.paths import ROOT_DIR
+
+            or_tpl = Path(ROOT_DIR) / "tablet" / "config-openrouter.jsonc"
+            cfg_target = Path(ROOT_DIR) / "config" / "artemis.jsonc"
+            cfg_bak = Path(ROOT_DIR) / "config" / "artemis.google.jsonc.bak"
+            if or_tpl.is_file() and cfg_target.parent.is_dir():
+                if cfg_target.is_file() and not cfg_bak.exists():
+                    shutil.copy2(cfg_target, cfg_bak)
+                shutil.copy2(or_tpl, cfg_target)
+
         # Re-run all diagnostic probes to build updated report
         readiness_engine.invalidate_cache()
         updated_report = await readiness_engine.run_all(force_refresh=True)

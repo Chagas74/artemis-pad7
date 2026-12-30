@@ -341,13 +341,29 @@ class ModelFactory:
                     else None
                 )
                 or os.environ.get("OPEN_ROUTER_API_KEY")
+                or os.environ.get("OPENROUTER_API_KEY")
             )
+            model_name = endpoint.model_name
+            if model_name and "/" not in model_name:
+                lower_m = model_name.lower()
+                if "lite" in lower_m and "gemini" in lower_m:
+                    model_name = "google/gemini-2.5-flash-lite"
+                elif "gemini" in lower_m:
+                    model_name = "google/gemini-2.5-flash"
+                elif lower_m.startswith(("gpt-", "o1", "o3", "o4")):
+                    model_name = f"openai/{model_name}"
+                elif lower_m.startswith("claude"):
+                    model_name = f"anthropic/{model_name}"
             return ChatOpenAI(
-                model=endpoint.model_name,
+                model=model_name,
                 temperature=endpoint.temperature,
                 api_key=api_key,
                 base_url=endpoint.api_base or "https://openrouter.ai/api/v1",
                 timeout=endpoint.timeout_seconds,
+                default_headers={
+                    "HTTP-Referer": "https://github.com/google/artemis",
+                    "X-Title": "ARTEMIS",
+                },
             )
 
         elif provider == ModelProvider.XAI:

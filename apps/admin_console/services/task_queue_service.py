@@ -769,14 +769,30 @@ class TaskQueueService:
     ) -> None:
         """Broadcast session_ended and dispatch the external completion notification."""
         state.active_connections.pop(sess_id, None)
-        cls._broadcast_event(
-            "session_ended",
-            {
-                "session_id": sess_id,
-                "status": new_status,
-                "was_stopped_manually": manual_stop,
-            },
-        )
+        error_tail: str | None = None
+        if new_status == "failed" and sess_id:
+            try:
+                log_path = trace_store.get_trace_stdout_log_path(str(sess_id))
+                if log_path and log_path.is_file():
+                    raw_lines = [
+                        ln.strip()
+                        for ln in log_path.read_text(encoding="utf-8", errors="replace").splitlines()
+                        if ln.strip()
+                    ]
+                    if raw_lines:
+                        error_tail = "\n".join(raw_lines[-12:])[-1800:]
+            except Exception:
+                error_tail = None
+
+        end_payload: dict[str, Any] = {
+            "session_id": sess_id,
+            "status": new_status,
+            "was_stopped_manually": manual_stop,
+        }
+        if error_tail:
+            end_payload["error_tail"] = error_tail
+
+        cls._broadcast_event("session_ended", end_payload)
 
         conversation_id = task_item.get("conversation_id") if task_item else None
         if conversation_id or task_item.get("ingress") == "mcp":
